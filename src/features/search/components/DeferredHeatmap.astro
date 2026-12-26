@@ -8,11 +8,7 @@
  */
 
 import { apiConfig } from "@/features/search/data/api-config";
-import {
-	generateHeatmapBatch,
-	getHeatmapData,
-	type HeatmapData,
-} from "@/features/search/data/heatmap";
+import { type HeatmapData, loadHeatmap } from "@/features/search/data/heatmap";
 import { ui } from "@/i18n/ui";
 import ErrorCard from "@/shared/components/ErrorCard.astro";
 import type { SearchTarget } from "../lib/params";
@@ -27,7 +23,9 @@ const { keyword, target } = Astro.props;
 
 let heatmapData: HeatmapData | null = null;
 let errorMessage: string | null = null;
-let generated = 0;
+
+const toMessage = (error: unknown): string =>
+	error instanceof Error ? error.message : ui.error.unknownError;
 
 try {
 	// cloudflare:workers is a runtime-only module — must use dynamic import
@@ -37,17 +35,12 @@ try {
 	if (!db) {
 		errorMessage = ui.heatmap.dbUnavailable;
 	} else {
-		heatmapData = await getHeatmapData(db, keyword, target);
-
-		if (!heatmapData.complete) {
-			generated = await generateHeatmapBatch(db, keyword, target, apiConfig);
-			if (generated > 0) {
-				heatmapData = await getHeatmapData(db, keyword, target);
-			}
-		}
+		const result = await loadHeatmap(db, keyword, target, apiConfig);
+		heatmapData = result.data;
+		if (result.error !== null) errorMessage = toMessage(result.error);
 	}
 } catch (error) {
-	errorMessage = error instanceof Error ? error.message : ui.error.unknownError;
+	errorMessage = toMessage(error);
 }
 
 const progressPercent = heatmapData
