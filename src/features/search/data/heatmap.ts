@@ -1,33 +1,29 @@
 /**
  * Heatmap data access — year-by-year speech counts stored in D1.
  *
- * Generation is incremental: each request generates a batch of years,
- * and the page auto-refreshes until all years are populated.
- * Past years are immutable (parliamentary records don't change).
+ * loadHeatmap() is the only entry point: read the stored counts, fetch the next
+ * batch of due years from the NDL APIs, store them, and return the merged result.
+ * The page reloads itself until every year is stored.
  */
 
 import { z } from "astro/zod";
+import type { SearchTarget } from "../lib/params";
 import { ndlFetch } from "./ndl-fetch";
 import type { SpeechResponse } from "./schemas";
 import { buildSpeechParams } from "./speech-api";
 
-const HeatmapRowSchema = z.object({
-	year: z.number(),
-	count: z.number(),
-});
+type Source = "kokkai" | "teikoku";
+type ApiConfig = Record<Source, string>;
 
-const ExistingPairSchema = z.object({
-	target: z.string(),
-	year: z.number(),
-	created_at: z.string().optional(),
-});
+/** One cell of the heatmap: the primary key of a row, without the keyword. */
+interface Cell {
+	target: Source;
+	year: number;
+}
 
-const KOKKAI_START_YEAR = 1947;
-const TEIKOKU_START_YEAR = 1890;
-const TEIKOKU_END_YEAR = 1947;
-const BATCH_SIZE = 10;
-/** Stale threshold for the current year's data (12 hours in seconds). */
-const CURRENT_YEAR_STALE_S = 12 * 60 * 60;
+interface CellCount extends Cell {
+	count: number;
+}
 
 export interface HeatmapEntry {
 	year: number;
@@ -35,212 +31,193 @@ export interface HeatmapEntry {
 }
 
 export interface HeatmapData {
-	keyword: string;
-	target: "kokkai" | "teikoku" | "both";
 	entries: HeatmapEntry[];
 	totalYears: number;
 	populatedYears: number;
 	complete: boolean;
 }
 
-function getExpectedYears(target: "kokkai" | "teikoku" | "both"): number[] {
+export interface HeatmapResult {
+	data: HeatmapData;
+	/** Why the batch stopped early, or null. `data` holds what is stored so far. */
+	error: unknown;
+}
+
+const API_NAMES: Record<Source, string> = {
+	kokkai: "National Diet API",
+	teikoku: "Imperial Diet API",
+};
+const TEIKOKU_START_YEAR = 1890;
+/** The National Diet starts here; the Imperial Diet covers the years before. */
+const KOKKAI_START_YEAR = 1947;
+const BATCH_SIZE = 10;
+/** A provisional count is fetched again after this time. */
+const PROVISIONAL_TTL_MS = 12 * 60 * 60 * 1000;
+
+const RowSchema = z.object({
+	target: z.enum(["kokkai", "teikoku"]),
+	year: z.number(),
+	count: z.number(),
+	/** UTC, as written by datetime('now'): "YYYY-MM-DD HH:MM:SS" */
+	created_at: z.string(),
+});
+type Row = z.infer<typeof RowSchema>;
+
+/** The cells that a complete heatmap has, in year order. */
+function expectedCells(target: SearchTarget): Cell[] {
+	const cells: Cell[] = [];
 	const currentYear = new Date().getFullYear();
-	const years: number[] = [];
-	if (target === "kokkai" || target === "both") {
-		for (let y = KOKKAI_START_YEAR; y <= currentYear; y++) {
-			years.push(y);
+	for (let year = TEIKOKU_START_YEAR; year <= currentYear; year++) {
+		const source = year < KOKKAI_START_YEAR ? "teikoku" : "kokkai";
+		if (target === "both" || target === source) {
+			cells.push({ target: source, year });
 		}
 	}
-	if (target === "teikoku" || target === "both") {
-		for (let y = TEIKOKU_START_YEAR; y < TEIKOKU_END_YEAR; y++) {
-			if (!years.includes(y)) years.push(y);
-		}
-	}
-	return years.sort((a, b) => a - b);
+	return cells;
 }
 
-function getApiBaseUrl(
-	year: number,
-	apiConfig: { kokkai: string; teikoku: string },
-): { url: string; apiName: string } | null {
-	if (year >= KOKKAI_START_YEAR) {
-		return { url: apiConfig.kokkai, apiName: "National Diet API" };
-	}
-	if (year >= TEIKOKU_START_YEAR && year < TEIKOKU_END_YEAR) {
-		return { url: apiConfig.teikoku, apiName: "Imperial Diet API" };
-	}
-	return null;
+const cellKey = ({ target, year }: Cell): string => `${target}:${year}`;
+
+/** A count taken before its year ended is provisional; later ones are final. */
+function isStale(row: Row): boolean {
+	const createdAt = new Date(`${row.created_at.replace(" ", "T")}Z`);
+	return (
+		createdAt.getUTCFullYear() <= row.year &&
+		Date.now() - createdAt.getTime() > PROVISIONAL_TTL_MS
+	);
 }
 
-async function fetchYearCount(
+async function readRows(
+	db: D1Database,
 	keyword: string,
-	year: number,
-	apiConfig: { kokkai: string; teikoku: string },
-): Promise<number> {
-	const api = getApiBaseUrl(year, apiConfig);
-	if (!api) return 0;
+	target: SearchTarget,
+): Promise<Row[]> {
+	const sources = target === "both" ? ["kokkai", "teikoku"] : [target];
+	const { results } = await db
+		.prepare(
+			`SELECT target, year, count, created_at FROM heatmap
+			 WHERE keyword = ? AND target IN (${sources.map(() => "?").join(", ")})`,
+		)
+		.bind(keyword, ...sources)
+		.all();
 
+	// An unreadable row counts as missing, so it is fetched again and replaced.
+	return results.flatMap((row) => {
+		const parsed = RowSchema.safeParse(row);
+		return parsed.success ? [parsed.data] : [];
+	});
+}
+
+/** @throws when the API fails: a failure must never be taken for a count of 0. */
+async function fetchCount(
+	keyword: string,
+	{ target, year }: Cell,
+	apiConfig: ApiConfig,
+): Promise<number> {
 	const params = buildSpeechParams({
 		keyword,
 		from: `${year}-01-01`,
 		until: `${year}-12-31`,
 		maximumRecords: 1,
 	});
-	const url = `${api.url}/speech?${params.toString()}`;
-
-	const response = await ndlFetch(url);
+	const response = await ndlFetch(
+		`${apiConfig[target]}/speech?${params.toString()}`,
+	);
 	if (!response.ok) {
 		throw new Error(
-			`${api.apiName} request failed: ${response.status} ${response.statusText}`,
+			`${API_NAMES[target]} request failed: ${response.status} ${response.statusText}`,
 		);
 	}
 
 	const data = (await response.json()) as Partial<SpeechResponse> | null;
 	if (typeof data?.numberOfRecords !== "number") {
-		throw new Error(`${api.apiName} returned no record count`);
+		throw new Error(`${API_NAMES[target]} returned no record count`);
 	}
 	return data.numberOfRecords;
 }
 
-/**
- * Get heatmap data from D1. Returns whatever is available.
- */
-export async function getHeatmapData(
-	db: D1Database,
+/** Fetch counts in order, up to the first failure. */
+async function fetchCounts(
 	keyword: string,
-	target: "kokkai" | "teikoku" | "both",
-): Promise<HeatmapData> {
-	const expectedYears = getExpectedYears(target);
-	const targets = target === "both" ? ["kokkai", "teikoku"] : [target];
-
-	const placeholders = targets.map(() => "?").join(", ");
-	const result = await db
-		.prepare(
-			`SELECT year, SUM(count) as count FROM heatmap
-			 WHERE keyword = ? AND target IN (${placeholders})
-			 GROUP BY year ORDER BY year`,
-		)
-		.bind(keyword, ...targets)
-		.all();
-
-	const entries: HeatmapEntry[] = [];
-	for (const row of result.results) {
-		const parsed = HeatmapRowSchema.safeParse(row);
-		if (parsed.success) {
-			entries.push(parsed.data);
+	cells: Cell[],
+	apiConfig: ApiConfig,
+): Promise<{ counts: CellCount[]; error: unknown }> {
+	const counts: CellCount[] = [];
+	for (const cell of cells) {
+		try {
+			counts.push({
+				...cell,
+				count: await fetchCount(keyword, cell, apiConfig),
+			});
+		} catch (error) {
+			return { counts, error };
 		}
 	}
-	const populatedYears = new Set(entries.map((e) => e.year));
+	return { counts, error: null };
+}
 
+/** The only write to the table. Runs as one transaction. */
+async function saveCounts(
+	db: D1Database,
+	keyword: string,
+	counts: CellCount[],
+): Promise<void> {
+	if (counts.length === 0) return;
+	const insert = db.prepare(
+		"INSERT OR REPLACE INTO heatmap (keyword, target, year, count) VALUES (?, ?, ?, ?)",
+	);
+	await db.batch(
+		counts.map(({ target, year, count }) =>
+			insert.bind(keyword, target, year, count),
+		),
+	);
+}
+
+function toHeatmapData(expected: Cell[], counts: CellCount[]): HeatmapData {
+	const countByCell = new Map(
+		counts.map((cell) => [cellKey(cell), cell.count]),
+	);
+	const entries = expected.flatMap((cell) => {
+		const count = countByCell.get(cellKey(cell));
+		return count === undefined ? [] : [{ year: cell.year, count }];
+	});
 	return {
-		keyword,
-		target,
 		entries,
-		totalYears: expectedYears.length,
-		populatedYears: populatedYears.size,
-		complete: expectedYears.every((y) => populatedYears.has(y)),
+		totalYears: expected.length,
+		populatedYears: entries.length,
+		complete: entries.length === expected.length,
 	};
 }
 
 /**
- * Generate the next batch of missing years. Returns the number of years generated.
+ * Load the heatmap, storing up to one batch of years that are missing or stale.
  *
- * A failed request ends the batch: the years fetched before it are stored, the
- * failed year stays missing so that a later request retries it, and the error is
- * thrown. It must never be stored as 0, because past years are not fetched again.
+ * @throws when the stored counts cannot be read. A failure after that is
+ * returned as `error`, together with the counts that are stored.
  */
-export async function generateHeatmapBatch(
+export async function loadHeatmap(
 	db: D1Database,
 	keyword: string,
-	target: "kokkai" | "teikoku" | "both",
-	apiConfig: { kokkai: string; teikoku: string },
-): Promise<number> {
-	const expectedYears = getExpectedYears(target);
-	const targets = target === "both" ? ["kokkai", "teikoku"] : [target];
+	target: SearchTarget,
+	apiConfig: ApiConfig,
+): Promise<HeatmapResult> {
+	const expected = expectedCells(target);
+	const rows = await readRows(db, keyword, target);
 
-	// Find which (target, year) pairs are already populated.
-	// Include created_at to detect stale current-year data.
-	const existing = await db
-		.prepare(
-			`SELECT target, year, created_at FROM heatmap
-			 WHERE keyword = ? AND target IN (${targets.map(() => "?").join(", ")})`,
-		)
-		.bind(keyword, ...targets)
-		.all();
+	const settled = new Set(
+		rows.filter((row) => !isStale(row)).map((row) => cellKey(row)),
+	);
+	const due = expected.filter((cell) => !settled.has(cellKey(cell)));
 
-	const currentYear = new Date().getFullYear();
-	const nowEpoch = Date.now();
-	const existingSet = new Set<string>();
-	for (const row of existing.results) {
-		const parsed = ExistingPairSchema.safeParse(row);
-		if (!parsed.success) continue;
-		const { target: t, year: y, created_at } = parsed.data;
-		// Current year data older than CURRENT_YEAR_STALE_S is treated as missing
-		// so it gets re-fetched with fresh counts.
-		if (y === currentYear && created_at) {
-			const createdEpoch = new Date(`${created_at}Z`).getTime();
-			if (nowEpoch - createdEpoch > CURRENT_YEAR_STALE_S * 1000) {
-				continue; // stale — don't add to existingSet
-			}
-		}
-		existingSet.add(`${t}:${y}`);
+	const { counts, error } = await fetchCounts(
+		keyword,
+		due.slice(0, BATCH_SIZE),
+		apiConfig,
+	);
+	try {
+		await saveCounts(db, keyword, counts);
+	} catch (saveError) {
+		return { data: toHeatmapData(expected, rows), error: saveError };
 	}
-
-	const missing: Array<{ target: "kokkai" | "teikoku"; year: number }> = [];
-	for (const year of expectedYears) {
-		for (const t of targets) {
-			const api = getApiBaseUrl(year, apiConfig);
-			if (!api) continue;
-			const apiTarget =
-				year < TEIKOKU_END_YEAR &&
-				year >= TEIKOKU_START_YEAR &&
-				year < KOKKAI_START_YEAR
-					? "teikoku"
-					: "kokkai";
-			if (t !== apiTarget) continue;
-			if (!existingSet.has(`${t}:${year}`)) {
-				missing.push({ target: t as "kokkai" | "teikoku", year });
-			}
-		}
-	}
-
-	if (missing.length === 0) return 0;
-
-	// Generate a batch
-	const batch = missing.slice(0, BATCH_SIZE);
-	const statements: D1PreparedStatement[] = [];
-
-	let failure: { error: unknown } | null = null;
-
-	for (const { target: t, year } of batch) {
-		let count: number;
-		try {
-			count = await fetchYearCount(keyword, year, apiConfig);
-		} catch (error) {
-			failure = { error };
-			break;
-		}
-		statements.push(
-			db
-				.prepare(
-					`INSERT OR REPLACE INTO heatmap (keyword, target, year, count)
-					 VALUES (?, ?, ?, ?)`,
-				)
-				.bind(keyword, t, year, count),
-		);
-	}
-
-	if (statements.length > 0) {
-		try {
-			await db.batch(statements);
-		} catch (error) {
-			throw new Error(
-				`Heatmap D1 batch insert failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-			);
-		}
-	}
-
-	if (failure) throw failure.error;
-
-	return batch.length;
+	return { data: toHeatmapData(expected, [...rows, ...counts]), error };
 }
