@@ -89,14 +89,17 @@ async function fetchYearCount(
 	const url = `${api.url}/speech?${params.toString()}`;
 
 	const response = await ndlFetch(url);
-	if (!response.ok) return 0;
-
-	try {
-		const data = (await response.json()) as SpeechResponse;
-		return data.numberOfRecords;
-	} catch {
-		return 0;
+	if (!response.ok) {
+		throw new Error(
+			`${api.apiName} request failed: ${response.status} ${response.statusText}`,
+		);
 	}
+
+	const data = (await response.json()) as Partial<SpeechResponse> | null;
+	if (typeof data?.numberOfRecords !== "number") {
+		throw new Error(`${api.apiName} returned no record count`);
+	}
+	return data.numberOfRecords;
 }
 
 /**
@@ -141,6 +144,10 @@ export async function getHeatmapData(
 
 /**
  * Generate the next batch of missing years. Returns the number of years generated.
+ *
+ * A failed request ends the batch: the years fetched before it are stored, the
+ * failed year stays missing so that a later request retries it, and the error is
+ * thrown. It must never be stored as 0, because past years are not fetched again.
  */
 export async function generateHeatmapBatch(
 	db: D1Database,
@@ -203,8 +210,16 @@ export async function generateHeatmapBatch(
 	const batch = missing.slice(0, BATCH_SIZE);
 	const statements: D1PreparedStatement[] = [];
 
+	let failure: { error: unknown } | null = null;
+
 	for (const { target: t, year } of batch) {
-		const count = await fetchYearCount(keyword, year, apiConfig);
+		let count: number;
+		try {
+			count = await fetchYearCount(keyword, year, apiConfig);
+		} catch (error) {
+			failure = { error };
+			break;
+		}
 		statements.push(
 			db
 				.prepare(
@@ -224,6 +239,8 @@ export async function generateHeatmapBatch(
 			);
 		}
 	}
+
+	if (failure) throw failure.error;
 
 	return batch.length;
 }

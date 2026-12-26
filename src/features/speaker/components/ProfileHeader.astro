@@ -1,0 +1,80 @@
+---
+/** Speaker name with speech counts per parliament. */
+
+import { ui } from "@/i18n/ui";
+import type { SpeakerProfile } from "../data/speaker";
+
+interface Props {
+	profile: SpeakerProfile;
+}
+
+const { profile } = Astro.props;
+
+const stats = [
+	{ count: profile.totalSpeeches, label: ui.speaker.speechCount },
+	...[
+		{ count: profile.kokkaiSpeeches, label: ui.speaker.kokkai },
+		{ count: profile.teikokuSpeeches, label: ui.speaker.teikoku },
+	].filter((stat) => stat.count > 0),
+];
+---
+
+<header class="profile-header">
+	<h1 class="profile-name">{profile.name}</h1>
+	<div class="profile-stats">
+		{stats.map((stat) => (
+			<div class="stat">
+				<span class="stat-value">{stat.count.toLocaleString()}</span>
+				<span class="stat-label">{stat.label}</span>
+			</div>
+		))}
+	</div>
+</header>
+
+<style>
+.profile-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-4);
+}
+
+.profile-name {
+	font-size: var(--md-sys-typescale-headline-large-size);
+	line-height: var(--md-sys-typescale-headline-large-line-height);
+	font-weight: var(--md-sys-typescale-headline-large-weight);
+	color: var(--md-sys-color-on-surface);
+}
+
+.profile-stats {
+	display: flex;
+	gap: var(--md-sys-spacing-6);
+}
+
+.stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.stat-value {
+	font-size: var(--md-sys-typescale-headline-small-size);
+	font-weight: var(--md-sys-typescale-headline-small-weight);
+	color: var(--md-sys-color-primary);
+}
+
+.stat-label {
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 599px) {
+	.profile-name {
+		font-size: var(--md-sys-typescale-headline-medium-size);
+		line-height: var(--md-sys-typescale-headline-medium-line-height);
+	}
+
+	.profile-stats {
+		gap: var(--md-sys-spacing-4);
+	}
+}
+</style>

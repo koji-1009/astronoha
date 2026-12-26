@@ -19,27 +19,33 @@
 | ------------- | ---------------------------- |
 | フレームワーク       | Astro 7 (SSR)                |
 | UI            | React 19 (Islands)           |
+| クライアントスクリプト | starbind（型付きDOM参照）         |
 | ランタイム         | Cloudflare Workers (workerd) |
+| 設定・デプロイ      | Cloudflare `cf` CLI          |
 | DB            | Cloudflare D1 (ヒートマップ)       |
 | バリデーション       | Zod 4                        |
 | XMLパーサー       | fast-xml-parser              |
 | lint / format | Biome 2                      |
 | テスト           | Vitest, Playwright           |
-| 言語            | TypeScript (strictest)       |
+| 言語            | TypeScript 7 (strictest)     |
+| パッケージ管理     | pnpm 12                      |
 
 ## アーキテクチャ
 
 [CRZ（Crumple Zone Architecture）](https://zenn.dev/and_and/articles/crz-architecture)に基づくMPA-first設計。
 
 * **Layer 1-2（HTML/CSS）** — 検索フォーム、発言一覧、ヒートマップ、ページネーション。JSなしで100%動作
-* **Layer 3-4（React Islands）** — 設定プレビュー、Chrome AI要約パネル。壊れてもコア機能に影響しない
+* **`<script>` + starbind** — 例示キーワードの入力補助、設定の保存。壊れてもコア機能に影響しない
+* **Layer 4（React Island）** — Chrome AI要約パネル。壊れてもコア機能に影響しない
 * **Server Islands** — 「両方」モードで国会・帝国議会を独立したServer Islandとして並行描画。関連書籍もServer Islandで遅延取得
 
 ### キャッシュ戦略
 
 ```
-CDNページキャッシュ（1時間）
-  └─ 同一URLのリクエストはCloudflareエッジから即座に返却
+静的ページ（about, settings, 404）
+  └─ ビルド時に生成し、Workers Static Assetsから配信
+動的ページ
+  └─ private, no-store（共有キャッシュには載せない）
 APIレスポンスキャッシュ（12時間, Cloudflare Cache API）
   └─ 同一キーワードのNDL API呼び出しをper-PoPでキャッシュ
 レートリミット（1秒/ホスト, per-isolate）
@@ -48,28 +54,41 @@ APIレスポンスキャッシュ（12時間, Cloudflare Cache API）
 
 ## セットアップ
 
-```bash
-npm install
-npm run dev
-```
-
-### D1（ヒートマップ用）
+Node.js 26（`.node-version`）とpnpm 12（`package.json`の`packageManager`）を使う。
 
 ```bash
-npx wrangler d1 create astronoha-heatmap
-npx wrangler d1 migrations apply astronoha-heatmap --local
+pnpm install
+pnpm db:migrate:local  # ローカルD1（ヒートマップ用）
+pnpm dev
 ```
 
 ## コマンド
 
 ```bash
-npm run dev        # 開発サーバー（workerd）
-npm run build      # プロダクションビルド
-npm run preview    # ビルド結果プレビュー
-npm run check      # Biome lint + format
-npm run format     # Biome auto-format
-npm test           # Vitest
-npm run e2e        # Playwright E2E（要ビルド）
+pnpm dev               # 開発サーバー（workerd）
+pnpm build             # プロダクションビルド
+pnpm preview           # ビルド結果プレビュー
+pnpm check             # 型チェック（.astro を含む）
+pnpm lint              # Biome lint + format
+pnpm format            # Biome auto-format
+pnpm test              # Vitest
+pnpm build --mode e2e  # モックAPIに接続するE2E用ビルド
+pnpm e2e               # Playwright E2E（要E2E用ビルド）
+```
+
+## デプロイ
+
+Cloudflare Workersに[`cf` CLI](https://developers.cloudflare.com/cf/)でデプロイする。
+設定は`cloudflare.config.ts`にある。
+
+```bash
+pnpm cf deploy
+```
+
+本番のD1（`astronoha-heatmap`）へのマイグレーションは、データベースIDを指定して適用する。
+
+```bash
+pnpm cf d1 migrations apply <database-id>
 ```
 
 ## API出典

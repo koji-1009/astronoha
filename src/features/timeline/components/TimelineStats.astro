@@ -1,0 +1,54 @@
+---
+/** Totals of a timeline: speeches and publications. */
+
+import { ui } from "@/i18n/ui";
+
+interface Props {
+	speeches: number;
+	publications: number;
+}
+
+const { speeches, publications } = Astro.props;
+---
+
+<div class="timeline-stats">
+	<div class="stat card">
+		<span class="stat-value">{speeches.toLocaleString()}</span>
+		<span class="stat-label">{ui.timeline.speechCount}</span>
+	</div>
+	<div class="stat card">
+		<span class="stat-value">{publications.toLocaleString()}</span>
+		<span class="stat-label">{ui.timeline.publicationCount}</span>
+	</div>
+</div>
+
+<style>
+.timeline-stats {
+	display: flex;
+	gap: var(--md-sys-spacing-4);
+}
+
+.stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	flex: 1;
+}
+
+.stat-value {
+	font-size: var(--md-sys-typescale-headline-small-size);
+	font-weight: var(--md-sys-typescale-headline-small-weight);
+	color: var(--md-sys-color-primary);
+}
+
+.stat-label {
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 599px) {
+	.timeline-stats {
+		flex-direction: column;
+	}
+}
+</style>

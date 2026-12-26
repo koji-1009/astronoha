@@ -341,6 +341,17 @@ describe("searchBooksByYear", () => {
 		expect(decodeURIComponent(calledUrl)).toContain("1930");
 	});
 
+	it("escapes quotes and backslashes in the CQL string", async () => {
+		mockFetch.mockResolvedValueOnce(new Response(sruXml, { status: 200 }));
+
+		await searchBooksByYear('a"b\\c', 1920, 1930);
+
+		const calledUrl = new URL(mockFetch.mock.calls[0][0] as string);
+		expect(calledUrl.searchParams.get("query")).toBe(
+			'anywhere="a\\"b\\\\c" AND from="1920" AND until="1930"',
+		);
+	});
+
 	it("passes maximumRecords and startRecord options", async () => {
 		mockFetch.mockResolvedValueOnce(new Response(sruXml, { status: 200 }));
 

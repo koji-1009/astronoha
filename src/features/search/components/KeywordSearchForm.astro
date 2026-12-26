@@ -1,0 +1,143 @@
+---
+/**
+ * Top page search form with example keywords.
+ *
+ * CRZ Layer 1: the form submits via GET without JavaScript. The script only
+ * copies an example keyword into the input.
+ */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+import type { SearchTarget } from "../lib/params";
+import TargetChips from "./TargetChips.astro";
+
+interface Props {
+	target: SearchTarget;
+}
+
+const { target } = Astro.props;
+
+const EXAMPLES = ["憲法", "教育", "予算", "外交", "鉄道"];
+---
+
+<form method="GET" class="search-form">
+	<label for="search-input" class="visually-hidden"
+		>{ui.a11y.searchKeyword}</label
+	>
+	<div class="search-field">
+		<input
+			id="search-input"
+			type="text"
+			name="q"
+			class="outlined"
+			placeholder={ui.search.placeholder}
+			autocomplete="off"
+			required
+		>
+		<button type="submit" class="filled">{ui.search.button}</button>
+	</div>
+	{target !== "both" && <input type="hidden" name="target" value={target} />}
+</form>
+
+<TargetChips
+	current={target}
+	targets={[
+		{ target: "both", href: route([]) },
+		{ target: "kokkai", href: route([], { search: { target: "kokkai" } }) },
+		{ target: "teikoku", href: route([], { search: { target: "teikoku" } }) },
+	]}
+/>
+
+<div class="search-examples">
+	<p class="examples-label">{ui.search.examplesLabel}</p>
+	<ul id="examples" class="examples-list">
+		{EXAMPLES.map((keyword) => (
+			<li>
+				<button type="button" class="example-keyword" value={keyword}>
+					{keyword}
+				</button>
+			</li>
+		))}
+	</ul>
+</div>
+
+<script>
+import { bind } from "starbind:features/search/components/KeywordSearchForm";
+
+const { searchInput, examples } = bind(document);
+examples?.addEventListener("click", ({ target }) => {
+	if (!(target instanceof HTMLButtonElement)) return;
+	searchInput.value = target.value;
+	searchInput.focus();
+});
+</script>
+
+<style>
+.search-form {
+	margin-top: var(--md-sys-spacing-8);
+	margin-bottom: var(--md-sys-spacing-1);
+	width: 100%;
+	max-width: 560px;
+}
+
+.search-field {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+}
+
+.search-field input {
+	flex: 1;
+	height: 48px;
+	font-size: var(--md-sys-typescale-body-large-size);
+}
+
+.search-field button {
+	flex-shrink: 0;
+	height: 48px;
+}
+
+.search-examples {
+	display: flex;
+	align-items: center;
+	gap: var(--md-sys-spacing-2);
+	margin-top: var(--md-sys-spacing-4);
+}
+
+.examples-label {
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.examples-list {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.example-keyword {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+	border: none;
+	border-radius: var(--md-sys-shape-corner-small);
+	background: var(--md-sys-color-secondary-container);
+	color: var(--md-sys-color-on-secondary-container);
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: var(--md-sys-typescale-label-large-weight);
+	cursor: pointer;
+	transition: box-shadow 0.2s;
+}
+
+.example-keyword:hover {
+	box-shadow: var(--md-sys-elevation-1);
+}
+
+@media (max-width: 599px) {
+	.search-field,
+	.search-examples {
+		flex-direction: column;
+	}
+}
+</style>

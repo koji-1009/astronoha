@@ -1,0 +1,121 @@
+---
+/** One timeline entry: a speech links to its detail page, a publication to NDL Search. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+import type { TimelineEntry } from "../data/timeline";
+
+interface Props {
+	entry: TimelineEntry;
+	keyword: string;
+}
+
+const { entry, keyword } = Astro.props;
+const isSpeech = entry.type === "speech";
+const link =
+	entry.speechId !== undefined
+		? { href: route(["word", keyword, entry.speechId]) }
+		: { href: entry.link, target: "_blank", rel: "noopener noreferrer" };
+---
+
+<a {...link} class="entry-card-link">
+	<div
+		class:list={[
+			"card",
+			"entry-card",
+			isSpeech ? "entry-card--speech" : "entry-card--publication",
+		]}
+	>
+		<span
+			class:list={[
+				"entry-type",
+				isSpeech ? "entry-type--speech" : "entry-type--publication",
+			]}
+			>{isSpeech ? ui.timeline.typeSpeech : ui.timeline.typePublication}</span
+		>
+		<p class="entry-title">{entry.title}</p>
+		{entry.speaker && (
+			<p class="entry-meta">
+				{entry.speaker}
+				{entry.house && ` (${entry.house})`}
+			</p>
+		)}
+		{entry.author && <p class="entry-meta">{entry.author}</p>}
+		{!isSpeech && (
+			<p class="entry-external-hint">{ui.timeline.viewOnNdlSearch} ↗</p>
+		)}
+	</div>
+</a>
+
+<style>
+.entry-card-link {
+	display: block;
+	text-decoration: none;
+	color: inherit;
+}
+
+.entry-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-1);
+	transition: box-shadow 0.2s;
+}
+
+.entry-card:hover {
+	box-shadow: var(--md-sys-elevation-2);
+}
+
+.entry-card--speech {
+	border-left: 3px solid var(--md-sys-color-primary);
+}
+
+.entry-card--publication {
+	border-left: 3px solid var(--md-sys-color-tertiary);
+}
+
+.entry-type {
+	display: inline-block;
+	font-size: var(--md-sys-typescale-label-small-size);
+	font-weight: var(--md-sys-typescale-label-small-weight);
+	line-height: var(--md-sys-typescale-label-small-line-height);
+	padding: 1px var(--md-sys-spacing-2);
+	border-radius: var(--md-sys-shape-corner-extra-small);
+	width: fit-content;
+}
+
+.entry-type--speech {
+	color: var(--md-sys-color-on-primary-container);
+	background: var(--md-sys-color-primary-container);
+}
+
+.entry-type--publication {
+	color: var(--md-sys-color-on-tertiary-container);
+	background: var(--md-sys-color-tertiary-container);
+}
+
+.entry-title {
+	font-size: var(--md-sys-typescale-body-large-size);
+	line-height: var(--md-sys-typescale-body-large-line-height);
+	color: var(--md-sys-color-on-surface);
+}
+
+.entry-meta {
+	font-size: var(--md-sys-typescale-body-small-size);
+	line-height: var(--md-sys-typescale-body-small-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.entry-external-hint {
+	font-size: var(--md-sys-typescale-label-small-size);
+	font-weight: var(--md-sys-typescale-label-small-weight);
+	color: var(--md-sys-color-tertiary);
+}
+
+/* Speeches sit left of the center line on desktop, so their border faces right. */
+@media (min-width: 840px) {
+	.entry-card--speech {
+		border-left: none;
+		border-right: 3px solid var(--md-sys-color-primary);
+	}
+}
+</style>

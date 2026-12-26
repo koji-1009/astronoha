@@ -1,0 +1,114 @@
+---
+/** Entry type switch of a timeline. The filter is view state, so each tab is a link. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+
+interface Props {
+	period: string;
+	keyword: string;
+	filter: "all" | "speeches" | "publications";
+	speechCount: number;
+	publicationCount: number;
+}
+
+const { period, keyword, filter, speechCount, publicationCount } = Astro.props;
+
+const tabs = [
+	{
+		value: "all",
+		label: ui.timeline.filterAll(speechCount + publicationCount),
+		search: { q: keyword },
+	},
+	{
+		value: "speeches",
+		label: ui.timeline.filterSpeeches(speechCount),
+		search: { q: keyword, filter: "speeches" },
+		dot: "filter-dot--speech",
+	},
+	{
+		value: "publications",
+		label: ui.timeline.filterPublications(publicationCount),
+		search: { q: keyword, filter: "publications" },
+		dot: "filter-dot--publication",
+	},
+];
+---
+
+<div class="filter-links">
+	{tabs.map((tab) => (
+		<a
+			href={route(["timeline", period], { search: tab.search })}
+			class:list={[
+				"filter-link",
+				{ "filter-link--active": filter === tab.value },
+			]}
+		>
+			{tab.dot && <span class:list={["filter-dot", tab.dot]}></span>}
+			{tab.label}
+		</a>
+	))}
+</div>
+
+<style>
+.filter-links {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+	flex-wrap: wrap;
+	margin-bottom: var(--md-sys-spacing-4);
+}
+
+.filter-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--md-sys-spacing-1);
+	padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+	border-radius: var(--md-sys-shape-corner-small);
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: var(--md-sys-typescale-label-large-weight);
+	line-height: var(--md-sys-typescale-label-large-line-height);
+	text-decoration: none;
+	color: var(--md-sys-color-on-surface-variant);
+	background: transparent;
+	border: 1px solid var(--md-sys-color-outline);
+	transition:
+		background-color 0.2s,
+		color 0.2s;
+}
+
+.filter-link:hover {
+	background: var(--md-sys-color-surface-container-high);
+}
+
+.filter-link--active {
+	background: var(--md-sys-color-secondary-container);
+	color: var(--md-sys-color-on-secondary-container);
+	border-color: transparent;
+}
+
+.filter-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: var(--md-sys-shape-corner-full);
+}
+
+.filter-dot--speech {
+	background-color: var(--md-sys-color-primary);
+}
+
+.filter-dot--publication {
+	background-color: var(--md-sys-color-tertiary);
+}
+
+@media (max-width: 599px) {
+	.filter-links {
+		gap: var(--md-sys-spacing-1);
+	}
+
+	.filter-link {
+		padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
+		font-size: var(--md-sys-typescale-label-medium-size);
+	}
+}
+</style>

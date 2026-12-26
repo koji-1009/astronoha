@@ -1,0 +1,169 @@
+---
+/** Full text of one speech with its speaker, meeting, and links to the NDL source. */
+
+import { ui } from "@/i18n/ui";
+import { formatDate } from "@/shared/lib/format";
+import { route, toSegment } from "@/shared/lib/route";
+import type { SpeechRecord } from "../data/schemas";
+
+interface Props {
+	speech: SpeechRecord;
+}
+
+const { speech } = Astro.props;
+
+const speakerName = speech.speaker ?? ui.speaker.unknown;
+const speakerSegment = toSegment(speech.speaker ?? "");
+const paragraphs = speech.speech
+	.split(/\n+/)
+	.map((paragraph) => paragraph.trim())
+	.filter((paragraph) => paragraph.length > 0);
+---
+
+<article class="speech-article">
+	<header class="speech-header">
+		<div class="speech-meta">
+			<span class="speech-house">{speech.nameOfHouse}</span>
+			<span class="speech-meeting">{speech.nameOfMeeting} {speech.issue}</span>
+		</div>
+		<time class="speech-date" datetime={speech.date ?? ""}
+			>{formatDate(speech.date)}</time
+		>
+		<h1 class="speech-speaker-name">
+			{speakerSegment ? (
+				<a href={route(["speaker", speakerSegment])} class="speaker-link">
+					{speakerName}
+				</a>
+			) : (
+				speakerName
+			)}
+			{speech.speakerGroup && (
+				<span class="speaker-group">（{speech.speakerGroup}）</span>
+			)}
+			{speech.speakerPosition && (
+				<span class="speaker-position">{speech.speakerPosition}</span>
+			)}
+		</h1>
+	</header>
+
+	<div class="speech-body">
+		{paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+	</div>
+
+	<footer class="speech-footer">
+		<a
+			href={speech.speechURL}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="source-link"
+			>{ui.search.viewOnNdl}</a
+		>
+		<a
+			href={speech.meetingURL}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="source-link"
+			>{ui.search.viewMeeting}</a
+		>
+	</footer>
+</article>
+
+<style>
+.speech-article {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-6);
+}
+
+.speech-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+}
+
+.speech-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-sys-spacing-2);
+	align-items: center;
+}
+
+.speech-house {
+	display: inline-block;
+	padding: var(--md-sys-spacing-0) var(--md-sys-spacing-2);
+	background: var(--md-sys-color-tertiary-container);
+	color: var(--md-sys-color-on-tertiary-container);
+	border-radius: var(--md-sys-shape-corner-extra-small);
+	font-size: var(--md-sys-typescale-label-small-size);
+	font-weight: var(--md-sys-typescale-label-small-weight);
+}
+
+.speech-meeting {
+	font-size: var(--md-sys-typescale-label-large-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.speech-date {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.speech-speaker-name {
+	font-size: var(--md-sys-typescale-headline-medium-size);
+	line-height: var(--md-sys-typescale-headline-medium-line-height);
+	font-weight: var(--md-sys-typescale-headline-medium-weight);
+	color: var(--md-sys-color-on-surface);
+}
+
+.speaker-link {
+	color: var(--md-sys-color-primary);
+	text-decoration: none;
+}
+
+.speaker-link:hover {
+	text-decoration: underline;
+}
+
+.speaker-group,
+.speaker-position {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	font-weight: 400;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.speech-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-4);
+	font-size: var(--md-sys-typescale-body-large-size);
+	line-height: var(--md-sys-typescale-body-large-line-height);
+	letter-spacing: var(--md-sys-typescale-body-large-tracking);
+	color: var(--md-sys-color-on-surface);
+}
+
+.speech-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-sys-spacing-4);
+	padding-top: var(--md-sys-spacing-4);
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.source-link {
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: var(--md-sys-typescale-label-large-weight);
+	color: var(--md-sys-color-primary);
+	text-decoration: none;
+}
+
+.source-link:hover {
+	text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+	.speech-speaker-name {
+		font-size: var(--md-sys-typescale-headline-small-size);
+		line-height: var(--md-sys-typescale-headline-small-line-height);
+	}
+}
+</style>

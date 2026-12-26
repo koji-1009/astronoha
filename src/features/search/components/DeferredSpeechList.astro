@@ -7,11 +7,13 @@
  */
 
 import { searchSpeeches as searchKokkaiSpeeches } from "@/features/search/data/kokkai";
+import type { SpeechRecord } from "@/features/search/data/schemas";
 import { searchSpeeches as searchTeikokuSpeeches } from "@/features/search/data/teikoku";
 import { ui } from "@/i18n/ui";
 import Pagination from "@/shared/components/Pagination.astro";
-import SpeechCard from "@/shared/components/SpeechCard.astro";
-import { truncateSpeech } from "@/shared/lib/format";
+import SpeechList from "@/shared/components/SpeechList.astro";
+import WarningBanner from "@/shared/components/WarningBanner.astro";
+import { TARGET_LABELS } from "../lib/params";
 
 interface Props {
 	keyword: string;
@@ -19,92 +21,60 @@ interface Props {
 	currentPage: number;
 	baseUrl: string;
 	pageParam: string;
-	from?: string;
-	until?: string;
+	from?: string | undefined;
+	until?: string | undefined;
 }
 
 const { keyword, source, currentPage, baseUrl, pageParam, from, until } =
 	Astro.props;
 
-const pageSize = 10;
-const startRecord = (currentPage - 1) * pageSize + 1;
+const PAGE_SIZE = 10;
+const startRecord = (currentPage - 1) * PAGE_SIZE + 1;
 
-const label =
-	source === "kokkai" ? ui.search.targetKokkai : ui.search.targetTeikoku;
-
-let speeches: Array<{
-	speechID: string;
-	nameOfHouse: string;
-	nameOfMeeting: string;
-	issue: string;
-	date: string | null;
-	speaker: string;
-	speech: string;
-}> = [];
+let speeches: SpeechRecord[] = [];
 let totalRecords = 0;
-let errorMessage: string | null = null;
+const warnings: string[] = [];
 
+const isKokkai = source === "kokkai";
 try {
-	const searchFn =
-		source === "kokkai" ? searchKokkaiSpeeches : searchTeikokuSpeeches;
-	const result = await searchFn({
+	const search = isKokkai ? searchKokkaiSpeeches : searchTeikokuSpeeches;
+	const result = await search({
 		keyword,
-		maximumRecords: pageSize,
+		maximumRecords: PAGE_SIZE,
 		startRecord,
-		from,
-		until,
+		...(from && { from }),
+		...(until && { until }),
 	});
 	speeches = result.speechRecord ?? [];
-	totalRecords = result.numberOfRecords ?? 0;
+	totalRecords = result.numberOfRecords;
 } catch (error) {
-	const errorFn =
-		source === "kokkai"
-			? ui.error.kokkaiSearchFailed
-			: ui.error.teikokuSearchFailed;
-	errorMessage = errorFn(
-		error instanceof Error ? error.message : ui.error.unknownDetail,
+	const describe = isKokkai
+		? ui.error.kokkaiSearchFailed
+		: ui.error.teikokuSearchFailed;
+	warnings.push(
+		describe(error instanceof Error ? error.message : ui.error.unknownDetail),
 	);
 }
-
-const totalPages = Math.ceil(totalRecords / pageSize);
 ---
 
 <section class="source-section">
 	<h2 class="section-title">
-		{label}（{ui.search.resultsCount(totalRecords)}）
+		{TARGET_LABELS[source]}（{ui.search.resultsCount(totalRecords)}）
 	</h2>
 
-	{errorMessage && (
-		<div class="warning-container card">
-			<p class="warning-message">{errorMessage}</p>
-		</div>
-	)}
+	<WarningBanner messages={warnings} />
 
 	{speeches.length > 0 && (
-		<ol class="speech-list">
-			{speeches.map((speech) => (
-				<li>
-					<SpeechCard
-						href={`/word/${encodeURIComponent(keyword)}/${encodeURIComponent(speech.speechID)}`}
-						nameOfHouse={speech.nameOfHouse}
-						nameOfMeeting={speech.nameOfMeeting}
-						issue={speech.issue}
-						date={speech.date}
-						speaker={speech.speaker}
-						excerpt={truncateSpeech(speech.speech)}
-					/>
-				</li>
-			))}
-		</ol>
+		<SpeechList speeches={speeches} keyword={keyword} start={startRecord} />
 	)}
 
-	{speeches.length === 0 && !errorMessage && (
+	{speeches.length === 0 && warnings.length === 0 && (
 		<p class="no-results">{ui.search.noResults(keyword)}</p>
 	)}
 
 	<Pagination
 		currentPage={currentPage}
-		totalPages={totalPages}
+		totalPages={Math.ceil(totalRecords / PAGE_SIZE)}
 		baseUrl={baseUrl}
 		pageParam={pageParam}
 	/>
@@ -114,14 +84,6 @@ const totalPages = Math.ceil(totalRecords / pageSize);
 .source-section {
 	padding-bottom: var(--md-sys-spacing-6);
 	border-bottom: 1px solid var(--md-sys-color-outline-variant);
-}
-
-.speech-list {
-	display: flex;
-	flex-direction: column;
-	gap: var(--md-sys-spacing-3);
-	list-style: none;
-	padding: 0;
 }
 
 .no-results {

@@ -1,0 +1,17 @@
+---
+/** Error state for a page's main content. The slot takes a way out, such as a link. */
+
+import { ui } from "@/i18n/ui";
+
+interface Props {
+	message: string;
+}
+
+const { message } = Astro.props;
+---
+
+<div class="error-container card">
+	<p class="error-title">{ui.error.label}</p>
+	<p class="error-message">{message}</p>
+	<slot />
+</div>

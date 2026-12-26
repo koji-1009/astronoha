@@ -4,7 +4,7 @@ astronoha — A web application that cross-searches National Diet Library APIs, 
 
 ## Architecture
 
-Follow CRZ (Crumple Zone Architecture). Principles, decision criteria, and patterns are defined in `.claude/skills/crz.md`. This document describes only astronoha-specific rules.
+Follow CRZ (Crumple Zone Architecture). Principles, decision criteria, and patterns are defined in the `crz` skill of [koji-1009/crumple-zone-architecture](https://github.com/koji-1009/crumple-zone-architecture). This document describes only astronoha-specific rules.
 
 ### Deviations from CRZ
 
@@ -12,7 +12,10 @@ None. Follow all CRZ principles.
 
 ### CRZ Application Notes
 
-* **No authentication.** The "When authentication is required" section of CRZ Security Boundary does not apply. Middleware only applies Cloudflare env bindings.
+* **No authentication.** The "When authentication is required" section of CRZ Security Boundary does not apply. Middleware only applies Cloudflare env bindings and the cache policy.
+* **Routes.** Build every link, form action and redirect with `route([...])` (`src/shared/lib/route.ts`). Turn user text into a path segment with `toSegment()`, and read `Astro.params` with `readSegment()`; a bad param answers with an empty 404.
+* **Rendering.** `about`, `settings` and `404` are prerendered. The other pages depend on the request and are on-demand, with `Cache-Control: private, no-store`.
+* **Client scripts.** `<script>` in `.astro` gets its elements from [starbind](https://www.npmjs.com/package/starbind) (`import { bind } from "starbind:<path under src>"`), not from `querySelector` with type assertions.
 * **Chrome built-in AI.** Per CRZ Component Decisions, the Prompt API is implemented as a Stateful Island (Layer 4) since it requires local state for session management. If this island crashes, core functionality (search, browse, share) remains 100% operational on Layers 1-2.
 
 ## Tech Stack
@@ -21,26 +24,32 @@ None. Follow all CRZ principles.
 * **UI Library**: React 19.x (Islands)
 * **Runtime**: Cloudflare Workers (workerd)
 * **Adapter**: @astrojs/cloudflare
+* **Cloudflare config / deploy**: `cf` CLI, `cloudflare.config.ts`
+* **Client script binding**: starbind
+* **Node / package manager**: Node 26 (`.node-version`), pnpm 12
 * **Validation**: Zod 4.x (bundled with Astro 7)
 * **Lint / Format**: Biome 2.x
-* **Test**: Vitest
-* **Language**: TypeScript (strictest)
+* **Test**: Vitest, Playwright
+* **Language**: TypeScript 7 (strictest; `.astro` files are checked through `@astrojs/ts-content-mapper`)
 * **XML Parser**: fast-xml-parser
 * **Browser AI**: Chrome built-in AI (Prompt API / LanguageModel API)
 
 ## Commands
 
 ```bash
-npm run dev        # Start dev server (workerd)
-npm run build      # Production build
-npm run preview    # Preview build output
-npm run check      # Biome lint + format check
-npm run format     # Biome auto-format
-npm test           # Run Vitest
-npm run test:coverage  # Vitest with coverage (80% threshold, runs in CI)
-npm run test:watch # Vitest watch mode
-npm run e2e        # Playwright E2E tests (requires build first)
-npx wrangler d1 migrations apply astronoha-heatmap --local  # Apply D1 migrations (local dev)
+pnpm dev               # Start dev server (workerd)
+pnpm build             # Production build
+pnpm preview           # Preview build output
+pnpm check             # Type check, including .astro files
+pnpm lint              # Biome lint + format check
+pnpm format            # Biome auto-format
+pnpm test              # Run Vitest
+pnpm test:coverage     # Vitest with coverage (80% threshold, runs in CI)
+pnpm test:watch        # Vitest watch mode
+pnpm build --mode e2e  # Build bound to the mock NDL API
+pnpm e2e               # Playwright E2E tests (requires the e2e build first)
+pnpm db:migrate:local  # Apply D1 migrations (local dev)
+pnpm cf deploy         # Build and deploy to Cloudflare Workers
 ```
 
 ## Astro 7 Specifics
@@ -68,8 +77,15 @@ src/
 │   │   │   ├── ndl-thumbnail.ts
 │   │   │   └── schemas.ts
 │   │   ├── lib/
-│   │   │   └── chrome-ai.ts   # Chrome Prompt API abstraction
+│   │   │   ├── chrome-ai.ts   # Chrome Prompt API abstraction
+│   │   │   ├── links.ts       # NDL Search links
+│   │   │   ├── markdown.ts
+│   │   │   └── params.ts      # Search query params (target, page)
 │   │   └── components/   # .astro + islands (.tsx)
+│   ├── about/
+│   │   └── components/
+│   ├── settings/         # Client-only settings (localStorage)
+│   │   └── components/
 │   ├── speaker/          # Speaker profile
 │   │   ├── data/         # Aggregation & keyword extraction (server-only)
 │   │   └── components/
@@ -79,7 +95,7 @@ src/
 ├── shared/
 │   ├── layout/           # Layouts
 │   ├── components/       # Shared components (Pagination, etc.)
-│   └── types/            # Shared type definitions
+│   └── lib/              # route.ts (route builder), format.ts
 ├── i18n/
 │   └── ui.ts                 # Centralized UI strings dictionary
 ├── middleware.ts
@@ -88,6 +104,7 @@ src/
 │   ├── word/
 │   │   ├── [keyword].astro
 │   │   └── [keyword]/
+│   │       ├── heatmap.astro
 │   │       └── [speechId].astro
 │   ├── speaker/
 │   │   └── [name].astro
@@ -120,7 +137,7 @@ src/
 
 ## Biome Rules
 
-* Biome 2.5+.
+* Biome 2.6+. Markdown is excluded.
 * Enable `react` domain.
 * Enable import organizer.
 * `.astro` files: `experimentalFullHtmlSupportEnabled: true`.
@@ -142,14 +159,19 @@ In addition to CRZ Test Strategy, apply these astronoha-specific rules:
   * timeline feature: publication year query construction, date merge logic between parliamentary API responses and NDL Search responses.
 * heatmap feature: D1 database queries, batch generation, year range calculations, API routing.
 * Test file names: `*.test.ts`. Do not use `*.spec.ts`.
-* E2E tests: Playwright (`e2e/`). Mock API server (`e2e/mock-api-server.mjs`) provides fixture responses. Never hit real NDL APIs.
+* E2E tests: Playwright (`tests/e2e/`). Mock API server (`tests/e2e/mock-api-server.mjs`) provides fixture responses. Never hit real NDL APIs.
 
 ```
 tests/
-├── fixtures/                    # Real NDL API response samples (JSON)
+├── e2e/                         # Playwright tests and the mock API server
+├── fixtures/                    # Real NDL API response samples (JSON, XML)
 ├── features/
 │   ├── search/
+│   │   ├── lib/
+│   │   │   └── params.test.ts
 │   │   └── data/
+│   │       ├── api-config.test.ts
+│   │       ├── speech-api.test.ts
 │   │       ├── ndl-fetch.test.ts
 │   │       ├── kokkai.test.ts
 │   │       ├── teikoku.test.ts
@@ -164,6 +186,8 @@ tests/
 │       └── data/
 │           └── timeline.test.ts
 └── shared/
+    └── lib/
+        └── route.test.ts
 ```
 
 ## Design Rules
@@ -197,7 +221,7 @@ Settings are client-only (localStorage). No server interaction needed.
 * **colorMode** ("system" | "light" | "dark"): stored in `localStorage["astronoha_colorMode"]`. Applied via inline `<script>` before first paint to avoid FOUC. Settings page binds `change` events to update localStorage and `data-color-mode` attribute.
 * **autoSummary** (boolean): stored in `localStorage["astronoha_autoSummary"]`. When enabled, Chrome AI automatically runs the primary action on page load (summary on speech detail, keywords on search results, trend on heatmap). The panel is always visible when Chrome AI is available; this setting only controls automatic execution.
 * **searchTarget**: not a setting — URL-driven via `?target=kokkai|teikoku|both` query parameter (default: "both").
-* All pages render identical HTML regardless of user preferences. Pages are served without CDN page caching; `/_astro/*` hashed assets get immutable `Cache-Control` auto-injected into `_headers` by @astrojs/cloudflare (13.7.0+).
+* All pages render identical HTML regardless of user preferences. Pages are served without CDN page caching; `/_astro/*` hashed assets get immutable `Cache-Control` auto-injected into `_headers` by @astrojs/cloudflare.
 
 ## Chrome Built-in AI
 

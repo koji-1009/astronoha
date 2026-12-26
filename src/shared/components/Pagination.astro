@@ -66,62 +66,62 @@ const hasNext = currentPage < totalPages;
 ---
 
 {totalPages > 1 && (
-		<nav class="pagination" aria-label={ui.a11y.pageNavigation}>
-			{hasPrev ? (
-				<a
-					href={buildPageUrl(currentPage - 1)}
-					class="pagination-link prev"
-					aria-label={ui.a11y.prevPage}
-				>
-					{ui.a11y.prev}
-				</a>
-			) : (
-				<span class="pagination-link prev disabled" aria-disabled="true">
-					{ui.a11y.prev}
-				</span>
-			)}
+	<nav class="pagination" aria-label={ui.a11y.pageNavigation}>
+		{hasPrev ? (
+			<a
+				href={buildPageUrl(currentPage - 1)}
+				class="pagination-link prev"
+				aria-label={ui.a11y.prevPage}
+			>
+				{ui.a11y.prev}
+			</a>
+		) : (
+			<span class="pagination-link prev disabled" aria-disabled="true">
+				{ui.a11y.prev}
+			</span>
+		)}
 
-			<ol class="pagination-pages">
-				{pageNumbers.map((page) =>
-					page === "ellipsis" ? (
-						<li class="pagination-ellipsis" aria-hidden="true">
-							&hellip;
-						</li>
-					) : page === currentPage ? (
-						<li>
-							<a
-								href={buildPageUrl(page)}
-								class="pagination-link current"
-								aria-current="page"
-							>
-								{page}
-							</a>
-						</li>
-					) : (
-						<li>
-							<a href={buildPageUrl(page)} class="pagination-link">
-								{page}
-							</a>
-						</li>
-					),
-				)}
-			</ol>
-
-			{hasNext ? (
-				<a
-					href={buildPageUrl(currentPage + 1)}
-					class="pagination-link next"
-					aria-label={ui.a11y.nextPage}
-				>
-					{ui.a11y.next}
-				</a>
-			) : (
-				<span class="pagination-link next disabled" aria-disabled="true">
-					{ui.a11y.next}
-				</span>
+		<ol class="pagination-pages">
+			{pageNumbers.map((page) =>
+				page === "ellipsis" ? (
+					<li class="pagination-ellipsis" aria-hidden="true">
+						&hellip;
+					</li>
+				) : page === currentPage ? (
+					<li>
+						<a
+							href={buildPageUrl(page)}
+							class="pagination-link current"
+							aria-current="page"
+						>
+							{page}
+						</a>
+					</li>
+				) : (
+					<li>
+						<a href={buildPageUrl(page)} class="pagination-link">
+							{page}
+						</a>
+					</li>
+				),
 			)}
-		</nav>
-	)}
+		</ol>
+
+		{hasNext ? (
+			<a
+				href={buildPageUrl(currentPage + 1)}
+				class="pagination-link next"
+				aria-label={ui.a11y.nextPage}
+			>
+				{ui.a11y.next}
+			</a>
+		) : (
+			<span class="pagination-link next disabled" aria-disabled="true">
+				{ui.a11y.next}
+			</span>
+		)}
+	</nav>
+)}
 
 <style>
 .pagination {

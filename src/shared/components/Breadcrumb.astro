@@ -1,0 +1,51 @@
+---
+/** Breadcrumb trail: links to the ancestors, then the current page as text. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+
+interface Props {
+	/** Ancestors between the top page and the current page. */
+	ancestors?: ReadonlyArray<{ label: string; href: string }>;
+	current: string;
+}
+
+const { ancestors = [], current } = Astro.props;
+const links = [{ label: ui.nav.top, href: route([]) }, ...ancestors];
+---
+
+<nav class="breadcrumb" aria-label={ui.nav.breadcrumb}>
+	{links.map((link) => (
+		<>
+			<a href={link.href}>{link.label}</a>
+			<span class="breadcrumb-separator" aria-hidden="true">
+				/
+			</span>
+		</>
+	))}
+	<span aria-current="page">{current}</span>
+</nav>
+
+<style>
+.breadcrumb {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-sys-spacing-1);
+	align-items: center;
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.breadcrumb a {
+	color: var(--md-sys-color-primary);
+	text-decoration: none;
+}
+
+.breadcrumb a:hover {
+	text-decoration: underline;
+}
+
+.breadcrumb-separator {
+	color: var(--md-sys-color-outline);
+}
+</style>
