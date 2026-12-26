@@ -1,0 +1,107 @@
+---
+/** Heading of the results page: title, hit count, re-search form, target switch. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+import type { SearchTarget } from "../lib/params";
+import TargetChips from "./TargetChips.astro";
+
+interface Props {
+	keyword: string;
+	target: SearchTarget;
+	/** Hits of a single-source search; 0 hides the count. */
+	totalRecords: number;
+	/** Date range to keep when the target changes. */
+	range: Record<string, string>;
+}
+
+const { keyword, target, totalRecords, range } = Astro.props;
+---
+
+<header class="results-header">
+	<h1 class="results-title">{ui.search.resultsTitle(keyword)}</h1>
+	{totalRecords > 0 && (
+		<p class="results-count">{ui.search.resultsCount(totalRecords)}</p>
+	)}
+
+	<form method="GET" action={route([])} class="search-form-inline">
+		<label for="search-input" class="visually-hidden"
+			>{ui.a11y.searchKeyword}</label
+		>
+		<div class="search-field">
+			<input
+				id="search-input"
+				type="text"
+				name="q"
+				class="outlined"
+				value={keyword}
+				placeholder={ui.search.placeholderChange}
+			>
+			<button type="submit" class="outlined">{ui.search.reSearch}</button>
+		</div>
+	</form>
+
+	<TargetChips
+		current={target}
+		targets={[
+			{ target: "both", href: route(["word", keyword], { search: range }) },
+			{
+				target: "kokkai",
+				href: route(["word", keyword], {
+					search: { target: "kokkai", ...range },
+				}),
+			},
+			{
+				target: "teikoku",
+				href: route(["word", keyword], {
+					search: { target: "teikoku", ...range },
+				}),
+			},
+		]}
+	/>
+</header>
+
+<style>
+.results-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+}
+
+.results-title {
+	font-size: var(--md-sys-typescale-headline-medium-size);
+	line-height: var(--md-sys-typescale-headline-medium-line-height);
+	font-weight: var(--md-sys-typescale-headline-medium-weight);
+	color: var(--md-sys-color-on-surface);
+}
+
+.results-count {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.search-form-inline {
+	margin-top: var(--md-sys-spacing-2);
+}
+
+.search-field {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+	max-width: 480px;
+}
+
+.search-field input {
+	flex: 1;
+}
+
+@media (max-width: 599px) {
+	.results-title {
+		font-size: var(--md-sys-typescale-headline-small-size);
+		line-height: var(--md-sys-typescale-headline-small-line-height);
+	}
+
+	.search-field {
+		flex-direction: column;
+	}
+}
+</style>

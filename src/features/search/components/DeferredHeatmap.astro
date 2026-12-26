@@ -3,8 +3,8 @@
  * Server Island: heatmap data with incremental D1 generation.
  *
  * Deferred via server:defer so the page shell returns immediately.
- * Generates a batch of years per request; auto-refreshes via
- * Astro view transitions (navigate) until generation is complete.
+ * Generates a batch of years per request; the page reloads itself until
+ * generation is complete.
  */
 
 import { apiConfig } from "@/features/search/data/api-config";
@@ -14,11 +14,13 @@ import {
 	type HeatmapData,
 } from "@/features/search/data/heatmap";
 import { ui } from "@/i18n/ui";
+import ErrorCard from "@/shared/components/ErrorCard.astro";
+import type { SearchTarget } from "../lib/params";
 import Heatmap from "./Heatmap.astro";
 
 interface Props {
 	keyword: string;
-	target: "kokkai" | "teikoku" | "both";
+	target: SearchTarget;
 }
 
 const { keyword, target } = Astro.props;
@@ -48,33 +50,27 @@ try {
 	errorMessage = error instanceof Error ? error.message : ui.error.unknownError;
 }
 
-const isGenerating = heatmapData !== null && !heatmapData.complete;
 const progressPercent = heatmapData
 	? Math.round((heatmapData.populatedYears / heatmapData.totalYears) * 100)
 	: 0;
 ---
 
-{errorMessage && (
-	<div class="error-container card">
-		<p class="error-title">{ui.error.label}</p>
-		<p class="error-message">{errorMessage}</p>
-	</div>
-)}
+{errorMessage && <ErrorCard message={errorMessage} />}
 
-{isGenerating && (
-	<div class="progress-container card" data-heatmap-generating>
+{heatmapData && !heatmapData.complete && (
+	<div class="progress-container card">
 		<p class="progress-label">
-			{ui.heatmap.generating(heatmapData.populatedYears, heatmapData.totalYears, progressPercent)}
+			{ui.heatmap.generating(
+				heatmapData.populatedYears,
+				heatmapData.totalYears,
+				progressPercent,
+			)}
 		</p>
 		<div class="progress-bar">
 			<div class="progress-fill" style={`width: ${progressPercent}%`} />
 		</div>
-		<p class="progress-description">
-			{ui.heatmap.generatingDescription}
-		</p>
-		<p class="progress-hint">
-			{ui.heatmap.generatingHint}
-		</p>
+		<p class="progress-description">{ui.heatmap.generatingDescription}</p>
+		<p class="progress-hint">{ui.heatmap.generatingHint}</p>
 	</div>
 )}
 
@@ -86,25 +82,13 @@ const progressPercent = heatmapData
 
 {heatmapData?.complete && heatmapData.entries.length === 0 && (
 	<div class="empty-container">
-		<p class="empty-message">
-			{ui.search.noResults(keyword)}
-		</p>
+		<p class="empty-message">{ui.search.noResults(keyword)}</p>
 	</div>
 )}
 
-<script is:inline>
-if (document.querySelector("[data-heatmap-generating]")) {
-	setTimeout(() => {
-		import("astro:transitions/client")
-			.then((mod) => {
-				mod.navigate(window.location.href);
-			})
-			.catch(() => {
-				window.location.reload();
-			});
-	}, 5000);
-}
-</script>
+{heatmapData && !heatmapData.complete && !errorMessage && (
+	<script is:inline>setTimeout(() => window.location.reload(), 5000);</script>
+)}
 
 <style>
 .progress-container {

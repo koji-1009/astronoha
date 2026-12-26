@@ -42,11 +42,7 @@ function getAPI(): LanguageModelAPI | null {
 }
 
 export type AIStatus =
-	| "available"
-	| "downloadable"
-	| "downloading"
-	| "unavailable"
-	| "no-api";
+	"available" | "downloadable" | "downloading" | "unavailable" | "no-api";
 
 const OUTPUT_OPTIONS: ExpectedOutput[] = [{ type: "text", languages: ["ja"] }];
 

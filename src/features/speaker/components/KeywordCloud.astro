@@ -1,5 +1,6 @@
 ---
 import { ui } from "@/i18n/ui";
+import { route, toSegment } from "@/shared/lib/route";
 
 interface Props {
 	keywords: Array<{ word: string; count: number }>;
@@ -7,6 +8,13 @@ interface Props {
 }
 
 const { keywords, speakerName } = Astro.props;
+
+// Words come from speech text. One made only of characters a path cannot hold
+// is nothing to search for, so it is left out.
+const links = keywords.flatMap(({ word, count }) => {
+	const segment = toSegment(word);
+	return segment ? [{ word, count, href: route(["word", segment]) }] : [];
+});
 
 const maxCount =
 	keywords.length > 0 ? Math.max(...keywords.map((k) => k.count)) : 0;
@@ -32,14 +40,14 @@ function getWeight(count: number): number {
 	<div class="keyword-cloud">
 		<h3 class="keyword-cloud-title">{ui.keywordCloud.title(speakerName)}</h3>
 		<div class="keyword-cloud-container">
-			{keywords.map((kw) => (
+			{links.map(({ word, count, href }) => (
 				<a
-					href={`/word/${encodeURIComponent(kw.word)}`}
+					href={href}
 					class="keyword-cloud-link"
-					title={`${kw.word}: ${kw.count}回`}
-					style={`font-size: ${getFontSize(kw.count)}px; font-weight: ${getWeight(kw.count)};`}
+					title={`${word}: ${count}回`}
+					style={`font-size: ${getFontSize(count)}px; font-weight: ${getWeight(count)};`}
 				>
-					{kw.word}
+					{word}
 				</a>
 			))}
 		</div>

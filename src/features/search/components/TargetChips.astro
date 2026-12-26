@@ -1,0 +1,63 @@
+---
+/** Search target switch. The target is view state, so each chip is a link. */
+
+import { ui } from "@/i18n/ui";
+import { type SearchTarget, TARGET_LABELS } from "../lib/params";
+
+interface Props {
+	current: SearchTarget;
+	targets: ReadonlyArray<{ target: SearchTarget; href: string }>;
+}
+
+const { current, targets } = Astro.props;
+---
+
+<nav class="target-chips" aria-label={ui.search.targetLabel}>
+	{targets.map(({ target, href }) =>
+		target === current ? (
+			<span class="target-chip active" aria-current="true">
+				{TARGET_LABELS[target]}
+			</span>
+		) : (
+			<a href={href} class="target-chip">
+				{TARGET_LABELS[target]}
+			</a>
+		),
+	)}
+</nav>
+
+<style>
+.target-chips {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+	margin-top: var(--md-sys-spacing-2);
+}
+
+.target-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+	border-radius: var(--md-sys-shape-corner-small);
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: var(--md-sys-typescale-label-large-weight);
+	text-decoration: none;
+	border: 1px solid var(--md-sys-color-outline);
+	color: var(--md-sys-color-on-surface-variant);
+	background: transparent;
+	transition: background-color 0.15s;
+}
+
+.target-chip:hover {
+	background: color-mix(
+		in srgb,
+		var(--md-sys-color-on-surface) 8%,
+		transparent
+	);
+}
+
+.target-chip.active {
+	background: var(--md-sys-color-secondary-container);
+	color: var(--md-sys-color-on-secondary-container);
+	border-color: transparent;
+}
+</style>

@@ -185,6 +185,11 @@ export async function searchBooks(
 	return parseOpenSearchResponse(xml);
 }
 
+/** Escape text for a double-quoted CQL string. */
+function escapeCql(text: string): string {
+	return text.replace(/[\\"]/g, "\\$&");
+}
+
 /**
  * Search books by year range using the NDL Search SRU API.
  * Uses CQL query syntax with publication year filters.
@@ -196,7 +201,7 @@ export async function searchBooksByYear(
 	options?: SearchBooksOptions,
 ): Promise<NdlSearchResponse> {
 	// Build CQL query with publication year range
-	const cqlQuery = `anywhere="${keyword}" AND from="${fromYear}" AND until="${toYear}"`;
+	const cqlQuery = `anywhere="${escapeCql(keyword)}" AND from="${fromYear}" AND until="${toYear}"`;
 
 	const params = new URLSearchParams();
 	params.set("operation", "searchRetrieve");

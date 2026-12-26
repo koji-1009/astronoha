@@ -1,0 +1,83 @@
+---
+/** What the site can do, one line each. */
+
+const CAPABILITIES = [
+	{
+		name: "キーワード検索",
+		description: "帝国議会（1890〜1947年）と国会（1947年〜）の会議録を一括検索",
+	},
+	{
+		name: "年代ヒートマップ",
+		description: "検索キーワードが各年代でどれだけ使われたかを視覚的に表示",
+	},
+	{
+		name: "発言者プロフィール",
+		description: "発言者の所属・役職と、よく使うキーワードを一覧表示",
+	},
+	{
+		name: "関連書籍",
+		description: "国立国会図書館の蔵書からキーワードに関連する書籍を表示",
+	},
+	{
+		name: "ブラウザAI",
+		description:
+			"対応ブラウザでは、戦前の文語体発言の現代語要約や検索キーワード提案をブラウザ内で実行（任意機能）",
+	},
+];
+---
+
+<ul class="feature-list">
+	{CAPABILITIES.map(({ name, description }) => (
+		<li class="feature-item">
+			<span class="feature-name">{name}</span>
+			<span class="feature-description">{description}</span>
+		</li>
+	))}
+</ul>
+
+<style>
+.feature-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+	list-style: none;
+	padding: 0;
+}
+
+.feature-item {
+	display: flex;
+	gap: var(--md-sys-spacing-4);
+	align-items: baseline;
+	padding: var(--md-sys-spacing-2) 0;
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.feature-item:last-child {
+	border-bottom: none;
+}
+
+.feature-name {
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: var(--md-sys-typescale-label-large-weight);
+	color: var(--md-sys-color-on-surface);
+	min-width: 160px;
+	flex-shrink: 0;
+}
+
+.feature-description {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	line-height: var(--md-sys-typescale-body-medium-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 599px) {
+	.feature-item {
+		flex-direction: column;
+		gap: var(--md-sys-spacing-1);
+	}
+
+	.feature-name {
+		min-width: auto;
+	}
+}
+</style>

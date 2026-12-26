@@ -1,0 +1,73 @@
+---
+/**
+ * Automatic run of the browser AI, kept in localStorage["astronoha_autoSummary"].
+ * LlmPanel reads the stored value.
+ */
+
+import { ui } from "@/i18n/ui";
+---
+
+<section class="setting-group card">
+	<h2 class="group-title">{ui.settings.autoSummary}</h2>
+	<p class="group-description">{ui.settings.autoSummaryDescription}</p>
+	<label class="checkbox-label">
+		<input id="auto-summary" type="checkbox" name="autoSummary">
+		{ui.settings.autoSummaryDetail}
+	</label>
+	<p class="setting-hint">{ui.settings.chromeAiRequired}</p>
+</section>
+
+<script>
+import { bind } from "starbind:features/settings/components/AutoSummarySetting";
+
+const { autoSummary } = bind(document);
+autoSummary.checked = localStorage.getItem("astronoha_autoSummary") === "true";
+autoSummary.addEventListener("change", () => {
+	localStorage.setItem("astronoha_autoSummary", String(autoSummary.checked));
+});
+</script>
+
+<style>
+.setting-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-3);
+}
+
+.group-title {
+	font-size: var(--md-sys-typescale-title-medium-size);
+	font-weight: var(--md-sys-typescale-title-medium-weight);
+	line-height: var(--md-sys-typescale-title-medium-line-height);
+	color: var(--md-sys-color-on-surface);
+}
+
+.group-description {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	line-height: var(--md-sys-typescale-body-medium-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.checkbox-label {
+	display: flex;
+	align-items: center;
+	gap: var(--md-sys-spacing-2);
+	padding: var(--md-sys-spacing-2) 0;
+	font-size: var(--md-sys-typescale-body-large-size);
+	line-height: var(--md-sys-typescale-body-large-line-height);
+	color: var(--md-sys-color-on-surface);
+	cursor: pointer;
+}
+
+.checkbox-label input {
+	accent-color: var(--md-sys-color-primary);
+	width: 20px;
+	height: 20px;
+}
+
+.setting-hint {
+	font-size: var(--md-sys-typescale-body-small-size);
+	line-height: var(--md-sys-typescale-body-small-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+	padding-left: var(--md-sys-spacing-8);
+}
+</style>

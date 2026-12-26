@@ -1,16 +1,16 @@
 ---
 /**
  * Base layout for all pages. Color tokens are defined in global.css.
- * Color mode is applied client-side from localStorage to preserve CDN cacheability.
+ * Color mode is applied client-side from localStorage, so the HTML is the same for every visitor.
  *
  * Props:
  *   title       — Page title (appended with " | astronoha")
  *   description — Meta description
  */
 
-import { ClientRouter } from "astro:transitions";
 import { ui } from "@/i18n/ui";
 import Attribution from "../components/Attribution.astro";
+import { route } from "../lib/route";
 import "@/styles/global.css";
 
 interface Props {
@@ -34,7 +34,6 @@ if (canonicalUrl.searchParams.get("page") === "1") {
 		<title>{title} | astronoha</title>
 		<meta name="description" content={description}>
 		<link rel="canonical" href={canonicalUrl.href}>
-		<ClientRouter />
 		<script is:inline>
 		(() => {
 			const m = localStorage.getItem("astronoha_colorMode");
@@ -43,41 +42,28 @@ if (canonicalUrl.searchParams.get("page") === "1") {
 			}
 		})();
 		</script>
-		<script>
-		document.addEventListener("astro:page-load", () => {
-			const m = localStorage.getItem("astronoha_colorMode");
-			if (m === "light" || m === "dark") {
-				document.documentElement.setAttribute("data-color-mode", m);
-			} else {
-				document.documentElement.removeAttribute("data-color-mode");
-			}
-		});
-		</script>
 	</head>
 	<body>
 		<a href="#main-content" class="skip-link">{ui.nav.skipToContent}</a>
 		<header class="site-header">
 			<nav class="site-nav">
-				<a href="/" class="site-logo">astronoha</a>
+				<a href={route([])} class="site-logo">astronoha</a>
 				<ul class="nav-links">
-					<li><a href="/" class="nav-link">{ui.nav.search}</a></li>
-					<li><a href="/timeline" class="nav-link">{ui.nav.timeline}</a></li>
-					<li><a href="/settings" class="nav-link">{ui.nav.settings}</a></li>
-					<li><a href="/about" class="nav-link">{ui.nav.about}</a></li>
+					<li><a href={route([])} class="nav-link">{ui.nav.search}</a></li>
+					<li>
+						<a href={route(["timeline"])} class="nav-link">{ui.nav.timeline}</a>
+					</li>
+					<li>
+						<a href={route(["settings"])} class="nav-link">{ui.nav.settings}</a>
+					</li>
+					<li>
+						<a href={route(["about"])} class="nav-link">{ui.nav.about}</a>
+					</li>
 				</ul>
 			</nav>
 		</header>
 		<main id="main-content"><slot /></main>
 		<footer class="site-footer"><Attribution /></footer>
-		<div class="nav-progress" aria-hidden="true"></div>
-		<script>
-		document.addEventListener("astro:before-preparation", () => {
-			document.querySelector(".nav-progress")?.classList.add("loading");
-		});
-		document.addEventListener("astro:after-swap", () => {
-			document.querySelector(".nav-progress")?.classList.remove("loading");
-		});
-		</script>
 	</body>
 </html>
 
@@ -166,42 +152,6 @@ main {
 	border-top: 1px solid var(--md-sys-color-outline-variant);
 	padding: var(--md-sys-spacing-6) var(--md-sys-spacing-4);
 	text-align: center;
-}
-
-.nav-progress {
-	position: fixed;
-	top: 0;
-	left: 0;
-	width: 0;
-	height: 3px;
-	background: var(--md-sys-color-primary);
-	z-index: 100;
-	pointer-events: none;
-	opacity: 0;
-	transition: opacity 0.2s;
-}
-
-.nav-progress.loading {
-	opacity: 1;
-	animation: nav-progress-grow 8s cubic-bezier(0.1, 0.5, 0.3, 1) forwards;
-}
-
-@keyframes nav-progress-grow {
-	0% {
-		width: 0;
-	}
-	20% {
-		width: 40%;
-	}
-	50% {
-		width: 65%;
-	}
-	80% {
-		width: 85%;
-	}
-	100% {
-		width: 95%;
-	}
 }
 
 @media (max-width: 599px) {

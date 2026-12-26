@@ -16,7 +16,7 @@ Supplementary rules for parallel agent execution on astronoha.
 Owned files: `src/features/search/data/`, `tests/features/search/data/`, `tests/fixtures/`
 
 * Implement and test NDL API clients.
-* `ndl-fetch.ts` is the shared fetch layer: API response cache (12h TTL), rate limiting (3s/1s light), retry (1x), timeout (10s). All NDL API calls must go through `ndlFetch()`.
+* `ndl-fetch.ts` is the shared fetch layer: API response cache (12h TTL), rate limiting (1s per host), retry (1x), timeout (10s). All NDL API calls must go through `ndlFetch()`.
 * Rate limiting/caching/retry tests belong in `ndl-fetch.test.ts` only. Do not duplicate in consumer test files.
 * Define Zod schemas.
 * Create fixture JSON files.
@@ -47,11 +47,12 @@ Owned files: `src/styles/`, `src/i18n/`
 
 ### Page / Routing Task
 
-Owned files: `src/pages/`, `src/shared/layout/`, `src/shared/components/`, `src/middleware.ts`
+Owned files: `src/pages/`, `src/shared/`, `src/features/*/components/` (`.astro` files), `src/features/*/lib/`, `src/middleware.ts`
 
-* Astro page implementation (word/, speaker/, timeline/).
+* Astro page implementation (word/, speaker/, timeline/) and the components extracted from pages.
 * Layout definitions.
-* Middleware cookie reading.
+* Links and redirects go through `route()` in `src/shared/lib/route.ts`.
+* Middleware: Cloudflare env bindings and the cache policy.
 * Calls API clients via import only. Does not modify API clients.
 
 ### Island Task
@@ -62,13 +63,6 @@ Owned files: `src/features/*/components/` (`.tsx` files)
 * Chrome built-in AI (Prompt API) integration.
 * Islands receive data via props. Does not modify SSR-side code.
 
-### Action Task
-
-Owned files: `src/actions/`, `src/features/settings/data/`
-
-* Astro Action definitions.
-* Settings Action validates input with Zod schema, sets HttpOnly cookie.
-
 ## NDL API Real Requests
 
 * When hitting NDL APIs during development, respect rate limits (wait several seconds between requests).
@@ -77,15 +71,16 @@ Owned files: `src/actions/`, `src/features/settings/data/`
 
 ## E2E Tests
 
-Owned files: `e2e/`, `playwright.config.ts`
+Owned files: `tests/e2e/`, `playwright.config.ts`
 
-* Playwright + Chromium. Run with `npm run e2e` (requires `npm run build` first).
-* `e2e/mock-api-server.mjs` provides a local mock NDL API (port 4010). `e2e/start-preview.mjs` starts the Astro preview server (port 4321). Both are launched automatically by Playwright's `webServer` config.
-* E2E tests cover: navigation, search results, speech detail, speaker profile, theme, a11y, layout.
+* Playwright + Chromium. Run with `pnpm e2e` (requires `pnpm build --mode e2e` first, which binds the mock API URLs).
+* `tests/e2e/mock-api-server.mjs` provides a local mock NDL API (port 4010). `astro preview` serves the build (port 4321). Both are launched automatically by Playwright's `webServer` config.
+* Address pages relative to `baseURL`, without a leading slash (`page.goto("about")`). The top page is `ROOT` from `tests/e2e/root.ts`.
+* E2E tests cover: navigation, search results, search target, pagination, speech detail, speaker profile, timeline, settings persistence, error states, theme, a11y, layout.
 * Never hit real NDL APIs from E2E. The mock server returns fixture responses.
 * E2E test scope is cross-cutting — it is not assigned to a single task. The orchestrator runs E2E after all tasks complete.
 
 ## Build Verification
 
-* After changes in your scope, confirm `npm run build` passes.
-* Confirm no Biome errors with `npm run check`.
+* After changes in your scope, confirm `pnpm check` and `pnpm build` pass.
+* Confirm no Biome errors with `pnpm lint`.

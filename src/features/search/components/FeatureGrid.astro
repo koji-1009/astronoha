@@ -1,0 +1,74 @@
+---
+/** "What you can do" cards on the top page. */
+
+const FEATURES = [
+	{
+		title: "横断検索",
+		body: "帝国議会（1890〜1947年）と国会（1947年〜現在）の会議録を、単一のキーワードで横断検索できます。",
+	},
+	{
+		title: "年代ヒートマップ",
+		body: "検索結果を年代別のヒートマップで可視化し、言葉の使用頻度の変遷を一覧できます。",
+	},
+	{
+		title: "発言者プロファイル",
+		body: "発言者名で検索し、その議員の頻出キーワードと関連書籍をプロファイルとして表示できます。",
+	},
+	{
+		title: "タイムライン",
+		body: "議事録とNDLサーチの出版物を日付軸で重ね合わせ、議論と書籍出版の関係を閲覧できます。",
+	},
+];
+---
+
+<section class="features">
+	<h2 class="section-title">できること</h2>
+	<div class="feature-grid">
+		{FEATURES.map((feature) => (
+			<div class="card feature-card">
+				<h3 class="feature-title">{feature.title}</h3>
+				<p class="feature-body">{feature.body}</p>
+			</div>
+		))}
+	</div>
+</section>
+
+<style>
+.features {
+	padding: var(--md-sys-spacing-12) 0;
+}
+
+.section-title {
+	font-size: var(--md-sys-typescale-headline-small-size);
+	line-height: var(--md-sys-typescale-headline-small-line-height);
+	font-weight: var(--md-sys-typescale-headline-small-weight);
+	color: var(--md-sys-color-on-surface);
+	text-align: center;
+	margin-bottom: var(--md-sys-spacing-8);
+}
+
+.feature-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: var(--md-sys-spacing-4);
+}
+
+.feature-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+}
+
+.feature-title {
+	font-size: var(--md-sys-typescale-title-medium-size);
+	font-weight: var(--md-sys-typescale-title-medium-weight);
+	line-height: var(--md-sys-typescale-title-medium-line-height);
+	color: var(--md-sys-color-on-surface);
+}
+
+.feature-body {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	line-height: var(--md-sys-typescale-body-medium-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+</style>

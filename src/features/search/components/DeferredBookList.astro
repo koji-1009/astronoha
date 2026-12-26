@@ -7,7 +7,8 @@
  */
 
 import { searchBooks } from "@/features/search/data/ndl-search";
-import { ui } from "@/i18n/ui";
+import type { NdlBook } from "@/features/search/data/schemas";
+import BookList from "@/shared/components/BookList.astro";
 
 interface Props {
 	keyword: string;
@@ -15,84 +16,12 @@ interface Props {
 
 const { keyword } = Astro.props;
 
-let books: Awaited<ReturnType<typeof searchBooks>>["items"] = [];
+let books: NdlBook[] = [];
 try {
-	const relatedBooks = await searchBooks(keyword, { count: 5 });
-	books = relatedBooks?.items ?? [];
+	books = (await searchBooks(keyword, { count: 5 })).items;
 } catch {
 	// Books are auxiliary content — silent failure, render nothing
 }
 ---
 
-{books.length > 0 && (
-	<section class="books-section">
-		<h2 class="section-title">{ui.search.relatedBooks}</h2>
-		<ul class="book-list">
-			{books.map((book) => (
-				<li class="card book-card">
-					<a
-						href={book.link}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="book-link"
-					>
-						<p class="book-title">{book.title}</p>
-						{book.author ? (
-							<p class="book-author">{book.author}</p>
-						) : null}
-						{book.publisher ? (
-							<p class="book-publisher">{book.publisher}</p>
-						) : null}
-						{book.date ? (
-							<p class="book-date">{book.date}</p>
-						) : null}
-					</a>
-				</li>
-			))}
-		</ul>
-	</section>
-)}
-
-<style>
-.books-section {
-	margin-top: var(--md-sys-spacing-4);
-}
-
-.book-list {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-	gap: var(--md-sys-spacing-3);
-	list-style: none;
-	padding: 0;
-}
-
-.book-card {
-	display: flex;
-}
-
-.book-link {
-	display: flex;
-	flex-direction: column;
-	gap: var(--md-sys-spacing-1);
-	text-decoration: none;
-	color: inherit;
-	width: 100%;
-}
-
-.book-link:hover {
-	text-decoration: underline;
-}
-
-.book-title {
-	font-size: var(--md-sys-typescale-title-small-size);
-	font-weight: var(--md-sys-typescale-title-small-weight);
-	color: var(--md-sys-color-on-surface);
-}
-
-.book-author,
-.book-publisher,
-.book-date {
-	font-size: var(--md-sys-typescale-body-small-size);
-	color: var(--md-sys-color-on-surface-variant);
-}
-</style>
+{books.length > 0 && <BookList books={books} />}

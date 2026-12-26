@@ -47,6 +47,8 @@ export const ui = {
 		noResults: (keyword: string) =>
 			`「${keyword}」に一致する発言は見つかりませんでした。`,
 		noResultsHint: "別のキーワードや、検索対象の変更をお試しください。",
+		loadingSpeeches: "発言一覧を読み込んでいます。",
+		showOnly: (target: string) => `${target}の結果だけを表示`,
 		speechDetail: "発言詳細",
 		viewOnNdl: "国会会議録検索システムで見る",
 		viewMeeting: "会議全体を見る",
@@ -59,6 +61,7 @@ export const ui = {
 		speechCount: "件の発言",
 		kokkai: "国会",
 		teikoku: "帝国議会",
+		unknown: "不明",
 		noResults: (name: string) => `「${name}」の発言は見つかりませんでした。`,
 	},
 
@@ -82,7 +85,6 @@ export const ui = {
 		typePublication: "出版物",
 		displayCount: (shown: number, total: number) =>
 			`${shown}件を表示中（全${total}件）`,
-		noData: "この期間のデータがありません",
 		unknownDate: "日付不明",
 		viewOnNdlSearch: "NDLサーチで見る",
 		description:
@@ -147,9 +149,6 @@ export const ui = {
 		speechRetrieveFailed: (detail: string) =>
 			`発言の取得に失敗しました: ${detail}`,
 		speechNotFound: "指定された発言が見つかりませんでした。",
-		timelineFetchFailed: "タイムラインデータの取得中にエラーが発生しました",
-		invalidPeriod: "無効な期間形式です",
-		speakerFetchFailed: "発言者情報の取得中にエラーが発生しました",
 		unknownDetail: "不明なエラー",
 	},
 
@@ -212,6 +211,8 @@ export const ui = {
 	// ----------------------------------------------------------------
 	heatmap: {
 		title: "年代別出現頻度",
+		linkDescription: "年代ごとの発言件数をヒートマップで表示",
+		loading: "年ごとの発言件数を読み込んでいます。",
 		noData: "データがありません",
 		dbUnavailable: "ヒートマップデータベースが利用できません。",
 		generating: (populated: number, total: number, percent: number) =>
@@ -224,7 +225,8 @@ export const ui = {
 	bookCarousel: {
 		title: "関連書籍",
 		noData: "関連する書籍が見つかりませんでした",
-		loading: "関連書籍を検索中…",
+		loading: "関連書籍を検索しています。",
+		searchOnNdl: "NDLサーチで書籍を探す",
 	},
 	keywordCloud: {
 		title: (name: string) => `${name}の頻出キーワード`,

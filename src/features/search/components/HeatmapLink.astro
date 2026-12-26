@@ -1,0 +1,50 @@
+---
+/** Card linking the results page to the keyword's heatmap page. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+import type { SearchTarget } from "../lib/params";
+
+interface Props {
+	keyword: string;
+	target: SearchTarget;
+}
+
+const { keyword, target } = Astro.props;
+// The heatmap page defaults to kokkai.
+const href = route(
+	["word", keyword, "heatmap"],
+	target === "kokkai" ? {} : { search: { target } },
+);
+---
+
+<a href={href} class="heatmap-link card">
+	<span class="heatmap-link-title">{ui.heatmap.title}</span>
+	<span class="heatmap-link-description">{ui.heatmap.linkDescription}</span>
+</a>
+
+<style>
+.heatmap-link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-1);
+	text-decoration: none;
+	color: inherit;
+	transition: box-shadow 0.2s;
+}
+
+.heatmap-link:hover {
+	box-shadow: var(--md-sys-elevation-2);
+}
+
+.heatmap-link-title {
+	font-size: var(--md-sys-typescale-title-small-size);
+	font-weight: var(--md-sys-typescale-title-small-weight);
+	color: var(--md-sys-color-primary);
+}
+
+.heatmap-link-description {
+	font-size: var(--md-sys-typescale-body-small-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+</style>

@@ -1,0 +1,60 @@
+---
+/** Speech cards linking to the detail page under the given keyword. */
+
+import { route } from "@/shared/lib/route";
+import { truncateSpeech } from "../lib/format";
+import SpeechCard from "./SpeechCard.astro";
+
+interface Props {
+	speeches: ReadonlyArray<{
+		speechID: string;
+		nameOfHouse: string;
+		nameOfMeeting: string;
+		issue: string;
+		date: string | null;
+		speaker: string | null;
+		speech: string;
+	}>;
+	/** Segment of /word/{keyword}/{speechId}, from readSegment() or toSegment(). */
+	keyword: string;
+	/** Number of the first item, for a paginated list. */
+	start?: number;
+	/** Off on a speaker's own page, where every card has the same name. */
+	showSpeaker?: boolean;
+	excerptLength?: number;
+}
+
+const {
+	speeches,
+	keyword,
+	start = 1,
+	showSpeaker = true,
+	excerptLength = 200,
+} = Astro.props;
+---
+
+<ol class="speech-list" start={start}>
+	{speeches.map((speech) => (
+		<li>
+			<SpeechCard
+				href={route(["word", keyword, speech.speechID])}
+				nameOfHouse={speech.nameOfHouse}
+				nameOfMeeting={speech.nameOfMeeting}
+				issue={speech.issue}
+				date={speech.date}
+				speaker={showSpeaker ? speech.speaker : null}
+				excerpt={truncateSpeech(speech.speech, excerptLength)}
+			/>
+		</li>
+	))}
+</ol>
+
+<style>
+.speech-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-3);
+	list-style: none;
+	padding: 0;
+}
+</style>

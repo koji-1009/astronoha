@@ -608,8 +608,7 @@ a[target="_blank"]::after {
 	}
 
 	.site-header,
-	.site-footer,
-	.nav-progress {
+	.site-footer {
 		display: none;
 	}
 

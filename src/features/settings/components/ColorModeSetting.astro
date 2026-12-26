@@ -1,0 +1,89 @@
+---
+/**
+ * Color mode choice, kept in localStorage["astronoha_colorMode"].
+ * BaseLayout applies the stored value before first paint.
+ */
+
+import { ui } from "@/i18n/ui";
+
+const MODES = [
+	{ value: "system", label: ui.settings.colorModeSystem },
+	{ value: "light", label: ui.settings.colorModeLight },
+	{ value: "dark", label: ui.settings.colorModeDark },
+];
+---
+
+<section class="setting-group card">
+	<h2 class="group-title">{ui.settings.colorMode}</h2>
+	<p class="group-description">{ui.settings.colorModeDescription}</p>
+	<div id="color-mode" class="radio-group">
+		{MODES.map((mode) => (
+			<label class="radio-label">
+				<input type="radio" name="colorMode" value={mode.value} />
+				{mode.label}
+			</label>
+		))}
+	</div>
+</section>
+
+<script>
+import { bind } from "starbind:features/settings/components/ColorModeSetting";
+
+const { colorMode } = bind(document);
+const saved = localStorage.getItem("astronoha_colorMode") ?? "system";
+for (const radio of colorMode.querySelectorAll("input")) {
+	radio.checked = radio.value === saved;
+	radio.addEventListener("change", () => {
+		localStorage.setItem("astronoha_colorMode", radio.value);
+		if (radio.value === "light" || radio.value === "dark") {
+			document.documentElement.setAttribute("data-color-mode", radio.value);
+		} else {
+			document.documentElement.removeAttribute("data-color-mode");
+		}
+	});
+}
+</script>
+
+<style>
+.setting-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-3);
+}
+
+.group-title {
+	font-size: var(--md-sys-typescale-title-medium-size);
+	font-weight: var(--md-sys-typescale-title-medium-weight);
+	line-height: var(--md-sys-typescale-title-medium-line-height);
+	color: var(--md-sys-color-on-surface);
+}
+
+.group-description {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	line-height: var(--md-sys-typescale-body-medium-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.radio-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+}
+
+.radio-label {
+	display: flex;
+	align-items: center;
+	gap: var(--md-sys-spacing-2);
+	padding: var(--md-sys-spacing-2) 0;
+	font-size: var(--md-sys-typescale-body-large-size);
+	line-height: var(--md-sys-typescale-body-large-line-height);
+	color: var(--md-sys-color-on-surface);
+	cursor: pointer;
+}
+
+.radio-label input {
+	accent-color: var(--md-sys-color-primary);
+	width: 20px;
+	height: 20px;
+}
+</style>

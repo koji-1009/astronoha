@@ -7,6 +7,7 @@
  */
 
 import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
 
 interface Props {
 	data: Array<{ year: number; count: number }>;
@@ -41,9 +42,7 @@ function getOpacity(count: number): number {
 }
 ---
 
-{!hasData && (
-	<p class="heatmap-empty">{ui.heatmap.noData}</p>
-)}
+{!hasData && <p class="heatmap-empty">{ui.heatmap.noData}</p>}
 
 {hasData && (
 	<div class="heatmap">
@@ -54,12 +53,16 @@ function getOpacity(count: number): number {
 				const opacity = getOpacity(count);
 				return (
 					<a
-						href={`/word/${encodeURIComponent(keyword)}?from=${year}-01-01&until=${year}-12-31`}
+						href={route(["word", keyword], {
+							search: { from: `${year}-01-01`, until: `${year}-12-31` },
+						})}
 						class="heatmap-cell"
 						style={`opacity: ${opacity};`}
 						data-tooltip={`${year}年: ${count}件`}
 					>
-						<span class="visually-hidden">{year}年: {count}件</span>
+						<span class="visually-hidden">
+							{year}年: {count}件
+						</span>
 					</a>
 				);
 			})}

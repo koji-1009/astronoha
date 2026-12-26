@@ -1,0 +1,17 @@
+---
+/** Partial-failure banner: one line per source that failed. Styles are in global.css. */
+
+interface Props {
+	messages: readonly string[];
+}
+
+const { messages } = Astro.props;
+---
+
+{messages.length > 0 && (
+	<div class="warning-container card">
+		{messages.map((message) => (
+			<p class="warning-message">{message}</p>
+		))}
+	</div>
+)}

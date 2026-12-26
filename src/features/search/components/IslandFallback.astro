@@ -1,0 +1,42 @@
+---
+/**
+ * Fallback of a Server Island. It stays on the page when the island fails, so
+ * it names the section and links to another way to reach the same content.
+ */
+
+interface Props {
+	title: string;
+	message: string;
+	link: { label: string; href: string };
+}
+
+const { title, message, link } = Astro.props;
+const isExternal = link.href.startsWith("https://");
+---
+
+<section class="island-fallback">
+	<h2 class="section-title">{title}</h2>
+	<p class="island-fallback-message">{message}</p>
+	<a
+		href={link.href}
+		class="island-fallback-link"
+		{...isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {}}
+		>{link.label}</a
+	>
+</section>
+
+<style>
+.island-fallback {
+	margin-top: var(--md-sys-spacing-4);
+}
+
+.island-fallback-message {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.island-fallback-link {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	color: var(--md-sys-color-primary);
+}
+</style>

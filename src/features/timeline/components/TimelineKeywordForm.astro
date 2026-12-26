@@ -1,0 +1,52 @@
+---
+/** Keyword input of a period's timeline. Submits via GET to the same page. */
+
+import { ui } from "@/i18n/ui";
+import { route } from "@/shared/lib/route";
+
+interface Props {
+	period: string;
+	keyword: string | null;
+}
+
+const { period, keyword } = Astro.props;
+---
+
+<form method="GET" action={route(["timeline", period])} class="keyword-form">
+	<label for="timeline-keyword" class="visually-hidden"
+		>{ui.a11y.searchKeyword}</label
+	>
+	<div class="search-field">
+		<input
+			id="timeline-keyword"
+			type="text"
+			name="q"
+			class="outlined"
+			value={keyword ?? ""}
+			placeholder={ui.search.placeholder}
+			required
+		>
+		<button type="submit" class="filled">{ui.search.show}</button>
+	</div>
+</form>
+
+<style>
+.keyword-form {
+	max-width: 480px;
+}
+
+.search-field {
+	display: flex;
+	gap: var(--md-sys-spacing-2);
+}
+
+.search-field input {
+	flex: 1;
+}
+
+@media (max-width: 599px) {
+	.search-field {
+		flex-direction: column;
+	}
+}
+</style>

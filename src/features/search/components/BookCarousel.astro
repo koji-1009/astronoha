@@ -36,11 +36,12 @@ const { books } = Astro.props;
 								alt={ui.a11y.bookCover(book.title)}
 								class="book-carousel-img"
 								data-identifier={book.identifier}
-								loading="lazy"
 								width="180"
 								height="120"
 							/>
-							<span class="book-carousel-fallback" aria-hidden="true">No Image</span>
+							<span class="book-carousel-fallback" aria-hidden="true">
+								No Image
+							</span>
 						</div>
 						<p class="book-carousel-title">{book.title}</p>
 						<p class="book-carousel-author">{book.author}</p>
@@ -53,6 +54,16 @@ const { books } = Astro.props;
 </div>
 
 <script>
+function showCover(img: HTMLImageElement): void {
+	img.style.display = "block";
+	const fallback = img
+		.closest(".book-carousel-thumbnail")
+		?.querySelector(".book-carousel-fallback");
+	if (fallback instanceof HTMLElement) {
+		fallback.style.display = "none";
+	}
+}
+
 document.addEventListener(
 	"load",
 	(e) => {
@@ -61,17 +72,18 @@ document.addEventListener(
 			target instanceof HTMLImageElement &&
 			target.classList.contains("book-carousel-img")
 		) {
-			target.style.display = "block";
-			const fallback = target
-				.closest(".book-carousel-thumbnail")
-				?.querySelector(".book-carousel-fallback");
-			if (fallback instanceof HTMLElement) {
-				fallback.style.display = "none";
-			}
+			showCover(target);
 		}
 	},
 	true,
 );
+
+// Covers that finished loading before this script ran
+for (const img of document.querySelectorAll<HTMLImageElement>(
+	"img.book-carousel-img",
+)) {
+	if (img.complete && img.naturalWidth > 0) showCover(img);
+}
 </script>
 
 <style>

@@ -1,0 +1,73 @@
+---
+/** The NDL APIs this site reads, with links to their documentation. */
+
+const SOURCES = [
+	{
+		name: "国会会議録検索システム API",
+		href: "https://kokkai.ndl.go.jp/api.html",
+		description:
+			"1947年（昭和22年）以降の国会（衆議院・参議院）の会議録を検索できるAPIです。",
+	},
+	{
+		name: "帝国議会会議録検索システム API",
+		href: "https://teikokugikai-i.ndl.go.jp/",
+		description:
+			"1890年（明治23年）から1947年（昭和22年）までの帝国議会の会議録を検索できるAPIです。",
+	},
+	{
+		name: "NDLサーチ API",
+		href: "https://ndlsearch.ndl.go.jp/",
+		description:
+			"国立国会図書館の蔵書や全国の図書館の資料を検索できるAPIです。関連書籍の検索と書影の表示に利用しています。",
+	},
+];
+---
+
+<ul class="api-list">
+	{SOURCES.map(({ name, href, description }) => (
+		<li class="card api-card">
+			<h3 class="api-name">
+				<a href={href} target="_blank" rel="noopener noreferrer">
+					{name}
+				</a>
+			</h3>
+			<p class="api-description">{description}</p>
+		</li>
+	))}
+</ul>
+
+<style>
+.api-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-3);
+	list-style: none;
+	padding: 0;
+}
+
+.api-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--md-sys-spacing-2);
+}
+
+.api-name {
+	font-size: var(--md-sys-typescale-title-medium-size);
+	font-weight: var(--md-sys-typescale-title-medium-weight);
+}
+
+.api-name a {
+	color: var(--md-sys-color-primary);
+	text-decoration: none;
+}
+
+.api-name a:hover {
+	text-decoration: underline;
+}
+
+.api-description {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	line-height: var(--md-sys-typescale-body-medium-line-height);
+	color: var(--md-sys-color-on-surface-variant);
+}
+</style>
