@@ -50,10 +50,10 @@ const EXAMPLES = ["憲法", "教育", "予算", "外交", "鉄道"];
 
 <div class="search-examples">
 	<p class="examples-label">{ui.search.examplesLabel}</p>
-	<ul class="examples-list">
+	<ul id="examples" class="examples-list">
 		{EXAMPLES.map((keyword) => (
 			<li>
-				<button type="button" class="example-keyword" data-keyword={keyword}>
+				<button type="button" class="example-keyword" value={keyword}>
 					{keyword}
 				</button>
 			</li>
@@ -64,16 +64,12 @@ const EXAMPLES = ["憲法", "教育", "予算", "外交", "鉄道"];
 <script>
 import { bind } from "starbind:features/search/components/KeywordSearchForm";
 
-const { searchInput } = bind(document);
-for (const button of document.querySelectorAll<HTMLButtonElement>(
-	"[data-keyword]",
-)) {
-	const { keyword = "" } = button.dataset;
-	button.addEventListener("click", () => {
-		searchInput.value = keyword;
-		searchInput.focus();
-	});
-}
+const { searchInput, examples } = bind(document);
+examples?.addEventListener("click", ({ target }) => {
+	if (!(target instanceof HTMLButtonElement)) return;
+	searchInput.value = target.value;
+	searchInput.focus();
+});
 </script>
 
 <style>

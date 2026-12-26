@@ -19,7 +19,12 @@ const MODES = [
 	<div id="color-mode" class="radio-group">
 		{MODES.map((mode) => (
 			<label class="radio-label">
-				<input type="radio" name="colorMode" value={mode.value} />
+				<input
+					id={`mode-${mode.value}`}
+					type="radio"
+					name="colorMode"
+					value={mode.value}
+				/>
 				{mode.label}
 			</label>
 		))}
@@ -29,19 +34,19 @@ const MODES = [
 <script>
 import { bind } from "starbind:features/settings/components/ColorModeSetting";
 
-const { colorMode } = bind(document);
-const saved = localStorage.getItem("astronoha_colorMode") ?? "system";
-for (const radio of colorMode.querySelectorAll("input")) {
-	radio.checked = radio.value === saved;
-	radio.addEventListener("change", () => {
-		localStorage.setItem("astronoha_colorMode", radio.value);
-		if (radio.value === "light" || radio.value === "dark") {
-			document.documentElement.setAttribute("data-color-mode", radio.value);
-		} else {
-			document.documentElement.removeAttribute("data-color-mode");
-		}
-	});
-}
+const { colorMode, mode } = bind(document);
+const saved = mode(localStorage.getItem("astronoha_colorMode") ?? "system");
+if (saved instanceof HTMLInputElement) saved.checked = true;
+
+colorMode.addEventListener("change", ({ target }) => {
+	if (!(target instanceof HTMLInputElement)) return;
+	localStorage.setItem("astronoha_colorMode", target.value);
+	if (target.value === "light" || target.value === "dark") {
+		document.documentElement.setAttribute("data-color-mode", target.value);
+	} else {
+		document.documentElement.removeAttribute("data-color-mode");
+	}
+});
 </script>
 
 <style>

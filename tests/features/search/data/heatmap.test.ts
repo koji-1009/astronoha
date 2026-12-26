@@ -268,17 +268,42 @@ describe("generateHeatmapBatch", () => {
 		expect(insertCalls.length).toBe(1);
 	});
 
-	it("stores count=0 when API returns HTTP error", async () => {
+	it("stores nothing and throws when the first request fails", async () => {
 		const db = createMockDb({ allResults: [] });
 
 		ndlFetch.mockImplementation(() =>
-			Promise.resolve(new Response(null, { status: 500 })),
+			Promise.resolve(
+				new Response(null, { status: 500, statusText: "Server Error" }),
+			),
 		);
 
-		const result = await generateHeatmapBatch(db, "経済", "kokkai", apiConfig);
+		await expect(
+			generateHeatmapBatch(db, "経済", "kokkai", apiConfig),
+		).rejects.toThrow("National Diet API request failed: 500 Server Error");
+		expect(ndlFetch).toHaveBeenCalledOnce();
+		expect(db.batch).not.toHaveBeenCalled();
+	});
 
-		expect(result).toBe(10);
+	it("stores the years fetched before a failure, then throws", async () => {
+		const db = createMockDb({ allResults: [] });
+
+		ndlFetch
+			.mockResolvedValueOnce(makeSpeechResponse(7))
+			.mockResolvedValueOnce(makeSpeechResponse(0))
+			.mockRejectedValueOnce(new Error("timed out"));
+
+		await expect(
+			generateHeatmapBatch(db, "経済", "kokkai", apiConfig),
+		).rejects.toThrow("timed out");
+		expect(ndlFetch).toHaveBeenCalledTimes(3);
+
 		expect(db.batch).toHaveBeenCalledOnce();
+		const statements = (db.batch as ReturnType<typeof vi.fn>).mock.calls[0][0];
+		expect(statements).toHaveLength(2);
+		// A real count of 0 is stored; the failed 1949 is not
+		const { bind } = statements[0];
+		expect(bind).toHaveBeenCalledWith("経済", "kokkai", 1947, 7);
+		expect(bind).toHaveBeenCalledWith("経済", "kokkai", 1948, 0);
 	});
 
 	it("throws when D1 batch insert fails", async () => {
@@ -320,7 +345,7 @@ describe("generateHeatmapBatch", () => {
 		expect(ndlFetch).toHaveBeenCalledTimes(10);
 	});
 
-	it("handles Zod validation failure gracefully (returns count 0)", async () => {
+	it("throws when the response has no record count", async () => {
 		const db = createMockDb({ allResults: [] });
 
 		// Return valid HTTP but invalid schema
@@ -330,11 +355,10 @@ describe("generateHeatmapBatch", () => {
 			),
 		);
 
-		const result = await generateHeatmapBatch(db, "経済", "kokkai", apiConfig);
-
-		// safeParse returns success=false → count=0
-		expect(result).toBe(10);
-		expect(db.batch).toHaveBeenCalledOnce();
+		await expect(
+			generateHeatmapBatch(db, "経済", "kokkai", apiConfig),
+		).rejects.toThrow("National Diet API returned no record count");
+		expect(db.batch).not.toHaveBeenCalled();
 	});
 
 	it("constructs URLs for teikoku starting at 1890", async () => {

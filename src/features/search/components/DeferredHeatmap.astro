@@ -57,7 +57,7 @@ const progressPercent = heatmapData
 
 {errorMessage && <ErrorCard message={errorMessage} />}
 
-{heatmapData && !heatmapData.complete && (
+{heatmapData && !heatmapData.complete && !errorMessage && (
 	<div class="progress-container card">
 		<p class="progress-label">
 			{ui.heatmap.generating(
